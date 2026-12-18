@@ -1,0 +1,40 @@
+// Champs de démonstration (format ExtractedField.to_dict() de l'extracteur Python).
+// Tant que l'API n'existe pas, l'UI affiche ces valeurs après le chargement d'un fichier.
+export const DEMO_FIELDS = [
+  { name: "VENDOR_NAME", text: "Maghreb Systèmes SARL", value: "Maghreb Systèmes SARL", confidence: 0.97, page: 1, bbox: [90, 70, 420, 105] },
+  { name: "VENDOR_ADDRESS", text: "12 rue Ibnou Toufail, Casablanca 20100", value: "12 rue Ibnou Toufail, Casablanca 20100", confidence: 0.91, page: 1, bbox: [90, 110, 460, 150] },
+  { name: "CUSTOMER_NAME", text: "Cabinet El Idrissi & Associés", value: "Cabinet El Idrissi & Associés", confidence: 0.94, page: 1, bbox: [540, 160, 880, 195] },
+  { name: "INVOICE_NUMBER", text: "FT-2026-091438", value: "FT-2026-091438", confidence: 0.99, page: 1, bbox: [650, 220, 880, 250] },
+  { name: "DATE", text: "05/12/2026", value: "2026-12-05", confidence: 0.98, page: 1, bbox: [650, 260, 790, 290] },
+  { name: "DUE_DATE", text: "25/12/2026", value: "2026-12-25", confidence: 0.93, page: 1, bbox: [650, 300, 790, 330] },
+  { name: "ITEM_DESC", text: "Abonnement fibre optique 1 Gb/s", value: "Abonnement fibre optique 1 Gb/s", confidence: 0.88, page: 1, bbox: [90, 420, 600, 450] },
+  { name: "ITEM_QTY", text: "1", value: "1", confidence: 0.96, page: 1, bbox: [640, 420, 670, 450] },
+  { name: "ITEM_UNIT_PRICE", text: "450,00", value: "450.00", confidence: 0.92, page: 1, bbox: [760, 420, 890, 450] },
+  { name: "ITEM_PRICE", text: "450,00", value: "450.00", confidence: 0.95, page: 1, bbox: [760, 420, 890, 450] },
+  { name: "ITEM_DESC", text: "Installation et mise en service", value: "Installation et mise en service", confidence: 0.84, page: 1, bbox: [90, 470, 520, 500] },
+  { name: "ITEM_QTY", text: "1", value: "1", confidence: 0.97, page: 1, bbox: [640, 470, 670, 500] },
+  { name: "ITEM_UNIT_PRICE", text: "300,00", value: "300.00", confidence: 0.93, page: 1, bbox: [760, 470, 890, 500] },
+  { name: "ITEM_PRICE", text: "300,00", value: "300.00", confidence: 0.94, page: 1, bbox: [760, 470, 890, 500] },
+  { name: "SUBTOTAL", text: "750,00", value: "750.00", confidence: 0.96, page: 1, bbox: [740, 700, 890, 730] },
+  { name: "TAX", text: "150,00", value: "150.00", confidence: 0.95, page: 1, bbox: [740, 740, 890, 770] },
+  { name: "TOTAL", text: "900,00", value: "900.00", confidence: 0.98, page: 1, bbox: [740, 790, 890, 825] },
+  { name: "CURRENCY", text: "MAD", value: "MAD", confidence: 0.9, page: 1, bbox: [900, 790, 960, 825] },
+];
+
+export const FIELD_LABELS = {
+  VENDOR_NAME: "Fournisseur",
+  VENDOR_ADDRESS: "Adresse fournisseur",
+  CUSTOMER_NAME: "Client",
+  CUSTOMER_ADDRESS: "Adresse client",
+  INVOICE_NUMBER: "N° facture",
+  DATE: "Date d'émission",
+  DUE_DATE: "Échéance",
+  SUBTOTAL: "Total HT",
+  TAX: "TVA",
+  TOTAL: "Total TTC",
+  CURRENCY: "Devise",
+  ITEM_DESC: "Désignation",
+  ITEM_QTY: "Quantité",
+  ITEM_UNIT_PRICE: "Prix unitaire",
+  ITEM_PRICE: "Montant ligne",
+};
