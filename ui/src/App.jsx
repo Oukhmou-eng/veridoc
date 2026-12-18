@@ -1,7 +1,25 @@
 import { useRef, useState } from "react";
-import { DEMO_FIELDS, FIELD_LABELS } from "./demoFields.js";
 
 const ACCEPT = ".pdf,.docx,.xlsx,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp";
+const MAX_BYTES = 25 * 1024 * 1024;
+
+const FIELD_LABELS = {
+  VENDOR_NAME: "Fournisseur",
+  VENDOR_ADDRESS: "Adresse fournisseur",
+  CUSTOMER_NAME: "Client",
+  CUSTOMER_ADDRESS: "Adresse client",
+  INVOICE_NUMBER: "N° facture",
+  DATE: "Date d'émission",
+  DUE_DATE: "Échéance",
+  SUBTOTAL: "Total HT",
+  TAX: "TVA",
+  TOTAL: "Total TTC",
+  CURRENCY: "Devise",
+  ITEM_DESC: "Désignation",
+  ITEM_QTY: "Quantité",
+  ITEM_UNIT_PRICE: "Prix unitaire",
+  ITEM_PRICE: "Montant ligne",
+};
 
 const fmtBytes = (n) => {
   if (n < 1024) return `${n} o`;
@@ -21,19 +39,42 @@ export default function App() {
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [rows, setRows] = useState([]);
+  const [meta, setMeta] = useState(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
-  const [sort, setSort] = useState({ key: "name", asc: true });
+  const [sort, setSort] = useState({ key: "order", asc: true });
 
-  function loadFile(f) {
+  async function loadFile(f) {
     if (!f) return;
     setFile(f);
+    setRows([]);
+    setMeta(null);
+    setError("");
+    if (f.size > MAX_BYTES) {
+      setError("Fichier trop volumineux (max 25 Mo).");
+      return;
+    }
     setLoading(true);
-    // L'extraction réelle viendra de l'API (pour l'instant : table de démonstration).
-    setTimeout(() => {
-      setRows(DEMO_FIELDS.map((r, i) => ({ ...r, id: `${r.name}-${i}`, order: i + 1 })));
+    try {
+      const res = await fetch(`/api/extract?filename=${encodeURIComponent(f.name)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: f,
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.detail || `Erreur serveur (${res.status})`);
+      setRows((body.fields || []).map((r, i) => ({ ...r, id: `${r.name}-${i}`, order: i + 1 })));
+      setMeta({ kind: body.kind, verdict: body.verdict, checks: body.checks || [] });
+    } catch (e) {
+      setError(
+        e instanceof TypeError
+          ? "Serveur d'extraction injoignable (lancer l'API sur le port 8000)."
+          : e.message,
+      );
+    } finally {
       setLoading(false);
-    }, 400);
+    }
   }
 
   function onDrop(e) {
@@ -46,6 +87,8 @@ export default function App() {
   function clearAll() {
     setFile(null);
     setRows([]);
+    setMeta(null);
+    setError("");
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -64,6 +107,8 @@ export default function App() {
   }
 
   const arrow = (key) => (sort.key === key ? (sort.asc ? " ▲" : " ▼") : "");
+
+  const reviewChecks = meta?.checks?.filter((c) => c.status !== "ok") || [];
 
   return (
     <div className="page">
@@ -116,18 +161,28 @@ export default function App() {
             </button>
           </div>
         )}
+
+        {error && <div className="error">{error}</div>}
       </section>
 
       {file && (
         <section className="card">
           <div className="card-head">
             <h2>Champs extraits</h2>
-            <span className="count">{rows.length} champ(s)</span>
+            <div className="badges">
+              {meta && <span className="count">{meta.kind}</span>}
+              {meta && (
+                <span className={`verdict ${meta.verdict === "accept" ? "v-ok" : "v-review"}`}>
+                  {meta.verdict === "accept" ? "Acceptée" : "À relire"}
+                </span>
+              )}
+              {!loading && !error && <span className="count">{rows.length} champ(s)</span>}
+            </div>
           </div>
 
           {loading ? (
-            <div className="loading">Lecture du document…</div>
-          ) : (
+            <div className="loading">Extraction en cours… (peut prendre quelques secondes)</div>
+          ) : rows.length > 0 ? (
             <>
               <div className="table-wrap">
                 <table>
@@ -164,11 +219,21 @@ export default function App() {
                   </tbody>
                 </table>
               </div>
-              <p className="note">
-                ⚠️ Démonstration : les champs affichés sont un exemple fixe. L'extraction réelle (modèle v19)
-                arrivera avec l'API.
-              </p>
+              {reviewChecks.length > 0 && (
+                <div className="checks">
+                  <div className="checks-title">Points à vérifier</div>
+                  <ul>
+                    {reviewChecks.map((c, i) => (
+                      <li key={i}>
+                        <span className={`chk chk-${c.status}`}>{c.status}</span> {c.detail || c.rule}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </>
+          ) : (
+            !error && <div className="loading">Aucun champ détecté.</div>
           )}
         </section>
       )}
