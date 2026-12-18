@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>VeriDoc · annotation</title>
+<style>
+  :root { --bg:#f6f7f9; --line:#d9dde3; --ink:#1d2330; --muted:#677084; --accent:#2f6fde; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; color:var(--ink); background:var(--bg);
+         display:grid; grid-template-columns:230px 1fr 270px; height:100vh; }
+  aside, #side { overflow:auto; padding:12px; background:#fff; border-right:1px solid var(--line); }
+  #side { border-right:0; border-left:1px solid var(--line); }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:14px 0 6px; }
+  #docs div { padding:6px 8px; border-radius:6px; cursor:pointer; display:flex; justify-content:space-between; gap:6px; }
+  #docs div:hover { background:var(--bg); }
+  #docs div.cur { background:#e7efff; }
+  .tag { font-size:11px; padding:1px 6px; border-radius:9px; background:#eceff3; color:var(--muted); }
+  .tag.done { background:#dcf3e3; color:#17643a; }
+  .tag.test { background:#fde9d6; color:#8a4a10; }
+  main { overflow:auto; padding:16px; }
+  #pages .pg { position:relative; margin:0 auto 18px; background:#fff; box-shadow:0 1px 4px #0002; }
+  #pages img { display:block; width:100%; user-select:none; -webkit-user-drag:none; }
+  .w { position:absolute; border:1px solid #8a93a633; cursor:pointer; }
+  .w.lab { border-width:2px; }
+  .w.sel { outline:2px solid #e0245e; outline-offset:1px; }
+  .band { position:absolute; border:1px dashed var(--accent); background:#2f6fde22; pointer-events:none; }
+  #fields button { display:flex; align-items:center; gap:8px; width:100%; text-align:left; margin:2px 0; padding:5px 8px;
+                   border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; font:inherit; }
+  #fields button:hover { border-color:var(--accent); }
+  .sw { width:12px; height:12px; border-radius:3px; flex:none; }
+  kbd { margin-left:auto; font-size:11px; color:var(--muted); }
+  .row { display:flex; gap:6px; margin:6px 0; }
+  .row button { flex:1; padding:7px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; font:inherit; }
+  .row button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  #save { background:var(--accent); color:#fff; border-color:var(--accent); }
+  #msg { color:var(--muted); font-size:12px; min-height:1.4em; }
+  #seltext { font-size:12px; color:var(--muted); word-break:break-word; }
+  .help { font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<aside>
+  <h2>Documents</h2>
+  <div id="docs"></div>
+  <p class="help" id="count"></p>
+</aside>
+<main><div id="pages"></div></main>
+<div id="side">
+  <h2>Sélection</h2>
+  <div id="seltext">Clique un mot, Maj+clic pour en ajouter, ou trace un rectangle.</div>
+  <h2>Champ</h2>
+  <div id="fields"></div>
+  <h2>Ce document</h2>
+  <div class="row"><button data-split="train">train</button><button data-split="test">test</button></div>
+  <div class="row"><button id="save">Enregistrer</button><button id="done">Fait ✓</button></div>
+  <div id="msg"></div>
+  <p class="help">Clavier : chiffres/lettres affichés = champ, <b>0</b> ou <b>Suppr</b> = effacer (O),
+     <b>Échap</b> = désélectionner, <b>Ctrl+S</b> = enregistrer, <b>N</b> = document suivant.</p>
+</div>
+<script>
+const KEYS = "123456789abcdefghijklmnopqrstuvwxyz";
+const PALETTE = ["#e6194b","#3cb44b","#4363d8","#f58231","#911eb4","#42d4f4","#f032e6","#bfef45","#469990",
+  "#9a6324","#800000","#808000","#000075","#a9a9a9","#e6beff","#ffd8b1","#aaffc3","#fabed4"];
+let FIELDS = [], DOCS = [], cur = null, state = null, sel = new Set(), dirty = false;
+const color = f => PALETTE[FIELDS.indexOf(f) % PALETTE.length];
+const $ = s => document.querySelector(s);
+
+async function init() {
+  const meta = await (await fetch("/api/meta")).json();
+  FIELDS = meta.fields; DOCS = meta.docs;
+  $("#fields").innerHTML = "";
+  FIELDS.forEach((f, i) => {
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="sw" style="background:${color(f)}"></span>${f}<kbd>${KEYS[i] || ""}</kbd>`;
+    b.onclick = () => assign(f);
+    $("#fields").append(b);
+  });
+  const o = document.createElement("button");
+  o.innerHTML = `<span class="sw" style="background:#fff;border:1px solid #ccc"></span>O (aucun)<kbd>0</kbd>`;
+  o.onclick = () => assign(null);
+  $("#fields").append(o);
+  renderList();
+  const first = DOCS.find(d => !d.done) || DOCS[0];
+  if (first) open(first.stem);
+}
+
+function renderList() {
+  $("#docs").innerHTML = "";
+  for (const d of DOCS) {
+    const el = document.createElement("div");
+    el.className = d.stem === cur ? "cur" : "";
+    el.innerHTML = `<span>${d.stem}</span><span><span class="tag ${d.split === "test" ? "test" : ""}">${d.split}</span>
+      ${d.done ? '<span class="tag done">fait</span>' : ""}</span>`;
+    el.onclick = () => open(d.stem);
+    $("#docs").append(el);
+  }
+  const n = DOCS.filter(d => d.done).length;
+  $("#count").textContent = `${n} / ${DOCS.length} faits`;
+}
+
+async function open(stem) {
+  if (dirty && !confirmLeave()) return;
+  cur = stem; sel.clear(); dirty = false;
+  state = await (await fetch("/api/doc/" + encodeURIComponent(stem))).json();
+  renderList(); renderPages(); renderSplit(); msg("");
+}
+function confirmLeave() { save(false); return true; }
+
+function renderPages() {
+  const root = $("#pages"); root.innerHTML = "";
+  state.pages.forEach((p, pi) => {
+    const pg = document.createElement("div");
+    pg.className = "pg";
+    pg.style.width = "min(900px, 100%)";
+    if (p.image) {
+      const img = document.createElement("img"); img.src = "/images/" + p.image; pg.append(img);
+    } else {
+      pg.style.aspectRatio = `${p.width} / ${p.height}`;  // Word/Excel : pas d'image, on montre les mots
+    }
+    p.words.forEach((w, wi) => {
+      const el = document.createElement("div");
+      el.className = "w"; el.dataset.p = pi; el.dataset.w = wi;
+      const [x0, y0, x1, y1] = w.bbox;
+      Object.assign(el.style, { left: x0 / 10 + "%", top: y0 / 10 + "%",
+        width: Math.max(x1 - x0, 3) / 10 + "%", height: Math.max(y1 - y0, 3) / 10 + "%" });
+      if (!p.image) { el.textContent = w.text; el.style.fontSize = "9px"; el.style.overflow = "hidden"; }
+      el.title = w.text;
+      el.onmousedown = e => e.stopPropagation();
+      el.onclick = e => { toggle(pi, wi, e.shiftKey || e.ctrlKey || e.metaKey); };
+      pg.append(el);
+    });
+    enableBand(pg, pi);
+    root.append(pg);
+  });
+  paint();
+}
+
+function enableBand(pg, pi) {
+  let start = null, band = null;
+  pg.onmousedown = e => {
+    const r = pg.getBoundingClientRect();
+    start = [(e.clientX - r.left) / r.width * 1000, (e.clientY - r.top) / r.height * 1000];
+    band = document.createElement("div"); band.className = "band"; pg.append(band);
+    if (!e.shiftKey) sel.clear();
+    e.preventDefault();
+  };
+  pg.onmousemove = e => {
+    if (!start) return;
+    const r = pg.getBoundingClientRect();
+    const cx = (e.clientX - r.left) / r.width * 1000, cy = (e.clientY - r.top) / r.height * 1000;
+    const [x0, x1] = [Math.min(start[0], cx), Math.max(start[0], cx)], [y0, y1] = [Math.min(start[1], cy), Math.max(start[1], cy)];
+    Object.assign(band.style, { left: x0 / 10 + "%", top: y0 / 10 + "%", width: (x1 - x0) / 10 + "%", height: (y1 - y0) / 10 + "%" });
+    band.box = [x0, y0, x1, y1];
+  };
+  pg.onmouseup = () => {
+    if (!start) return;
+    if (band.box) {
+      const [x0, y0, x1, y1] = band.box;
+      state.pages[pi].words.forEach((w, wi) => {
+        const mx = (w.bbox[0] + w.bbox[2]) / 2, my = (w.bbox[1] + w.bbox[3]) / 2;
+        if (mx >= x0 && mx <= x1 && my >= y0 && my <= y1) sel.add(pi + ":" + wi);
+      });
+    }
+    band.remove(); start = null; band = null; paint();
+  };
+}
+
+function toggle(pi, wi, add) {
+  const k = pi + ":" + wi;
+  if (!add) { const had = sel.has(k) && sel.size === 1; sel.clear(); if (!had) sel.add(k); }
+  else if (sel.has(k)) sel.delete(k); else sel.add(k);
+  paint();
+}
+
+// Étiquette les mots sélectionnés : B- sur le premier (ordre de lecture), I- sur les suivants.
+// Un mot hors sélection qui continuait le même champ juste après devient B- (début d'un nouveau champ).
+function assign(field) {
+  if (!sel.size) return;
+  const byPage = {};
+  for (const k of sel) { const [p, w] = k.split(":").map(Number); (byPage[p] ||= []).push(w); }
+  for (const [p, ws] of Object.entries(byPage)) {
+    const words = state.pages[p].words;
+    ws.sort((a, b) => a - b);
+    ws.forEach((wi, j) => { words[wi].label = field ? (j === 0 ? "B-" : "I-") + field : "O"; });
+    const after = ws[ws.length - 1] + 1;
+    if (words[after] && words[after].label.startsWith("I-") && !sel.has(p + ":" + after))
+      words[after].label = "B-" + words[after].label.slice(2);
+  }
+  fixBio(); dirty = true; sel.clear(); paint(); msg("Modifié (non enregistré)");
+}
+
+// Un I-X qui ne suit pas B-X/I-X devient B-X : garde un BIO valide.
+function fixBio() {
+  for (const p of state.pages) {
+    let prev = "O";
+    for (const w of p.words) {
+      if (w.label.startsWith("I-") && prev.slice(2) !== w.label.slice(2)) w.label = "B-" + w.label.slice(2);
+      prev = w.label;
+    }
+  }
+}
+
+function paint() {
+  document.querySelectorAll(".w").forEach(el => {
+    const w = state.pages[el.dataset.p].words[el.dataset.w];
+    const f = w.label === "O" ? null : w.label.slice(2);
+    el.classList.toggle("lab", !!f);
+    el.style.borderColor = f ? color(f) : "";
+    el.style.background = f ? color(f) + "33" : "";
+    el.title = w.text + (f ? "  →  " + w.label : "");
+    el.classList.toggle("sel", sel.has(el.dataset.p + ":" + el.dataset.w));
+  });
+  const words = [...sel].map(k => { const [p, w] = k.split(":").map(Number); return state.pages[p].words[w].text; });
+  $("#seltext").textContent = words.length ? `${words.length} mot(s) : ${words.join(" ")}` :
+    "Clique un mot, Maj+clic pour en ajouter, ou trace un rectangle.";
+}
+
+function renderSplit() {
+  document.querySelectorAll("[data-split]").forEach(b => {
+    b.classList.toggle("on", b.dataset.split === state.split);
+    b.onclick = () => { state.split = b.dataset.split; dirty = true; renderSplit(); };
+  });
+  $("#done").classList.toggle("on", state.done);
+}
+
+async function save(done) {
+  if (done !== undefined && done !== false) state.done = done;
+  const body = { labels: state.pages.map(p => p.words.map(w => w.label)), split: state.split, done: state.done };
+  const r = await fetch("/api/doc/" + encodeURIComponent(cur), { method: "POST", body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) { msg("Erreur : " + j.error); return; }
+  dirty = false;
+  const d = DOCS.find(d => d.stem === cur); d.done = state.done; d.split = state.split;
+  renderList(); renderSplit();
+  msg(`Enregistré. ${j.exported} document(s) dans l'export.`);
+}
+
+function msg(t) { $("#msg").textContent = t; }
+$("#save").onclick = () => save();
+$("#done").onclick = () => save(!state.done);
+
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Escape") { sel.clear(); paint(); return; }
+  if (e.key === "0" || e.key === "Delete" || e.key === "Backspace") { assign(null); return; }
+  if (e.key === "n" && !sel.size) {
+    const i = DOCS.findIndex(d => d.stem === cur);
+    const next = DOCS.slice(i + 1).find(d => !d.done) || DOCS[i + 1];
+    if (next) open(next.stem);
+    return;
+  }
+  const i = KEYS.indexOf(e.key.toLowerCase());
+  if (i >= 0 && i < FIELDS.length && sel.size) assign(FIELDS[i]);
+});
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); } });
+init();
+</script>
+</body>
+</html>

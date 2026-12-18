@@ -1,0 +1,32 @@
+[project]
+name = "veridoc"
+version = "0.1.0"
+description = "Des documents vers des données structurées fiables, chaque valeur reliée à sa source."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "numpy",
+    "pillow",
+]
+
+[project.optional-dependencies]
+# PyTorch s'installe à part, avec la commande de pytorch.org (version CUDA).
+data = ["datasets>=2.19", "pdfplumber", "pypdfium2", "pymupdf", "python-docx", "openpyxl", "faker", "reportlab", "pandas", "matplotlib"]
+ml = ["tokenizers", "tensorboard", "pyyaml", "opencv-python-headless", "albumentations", "lmdb"]
+app = ["fastapi", "uvicorn[standard]", "sqlalchemy>=2", "alembic", "psycopg[binary]", "pgvector",
+       "celery", "redis", "langgraph", "langfuse"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["veridoc*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

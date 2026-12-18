@@ -1,0 +1,30 @@
+# v13 : factures Word. Continue v11.1 (PDF + Excel) avec en plus des factures Word variées.
+# AVANT :
+#   python scripts/generate_invoices.py --kind docx --n 8000 --no-pdf
+# Examens : python scripts/eval_word_exam.py --model runs/extract_v13/best.pt
+#           python scripts/eval_exam.py ~/Downloads/plusFacteurs.pdf --model runs/extract_v13/best.pt
+init_from: runs/extract_v11_1/best.pt
+init_keep_head: true
+name: extract_v13
+seed: 0
+data: ["data/processed/synth-pro_*.jsonl", "data/processed/synth-fr_*.jsonl",
+       "data/processed/synth-xlsx_*.jsonl", "data/processed/synth-docx_*.jsonl",
+       "data/processed/xfund-fr_*.jsonl", "data/annotations/real-fr.jsonl"]
+tokenizer: runs/tokenizer/tokenizer.json
+stride: 128
+limit_val: 800
+oversample: {xfund-fr: 4, real-fr: 20, synthetic-xlsx: 1, synthetic-docx: 2}
+augment: {scale: 0.1, shift: 60, jitter: 4, token_noise: 0.03}
+model: {hidden: 256, layers: 6, heads: 4, ffn: 1024, max_len: 512, dropout: 0.1, use_layout: true}
+epochs: 6
+patience: 3
+batch_size: 16
+grad_accum: 2
+lr: 1.0e-4
+warmup_ratio: 0.05
+weight_decay: 0.01
+max_grad_norm: 1.0
+o_weight: 0.5
+fp16: true
+num_workers: 2
+label_smoothing: 0.1

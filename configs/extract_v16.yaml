@@ -1,0 +1,36 @@
+# v16 : le modèle d'extraction apprend aussi sur ce que NOTRE OCR lit (fautes, mots coupés, boîtes, ordre).
+# Continue v13 (PDF + Excel + Word) avec en plus des factures passées par l'OCR.
+# AVANT :
+#   python scripts/make_ocr_extract_data.py --n 3000 --workers 4
+#   python scripts/make_facturesocr_data.py ~/Downloads/facturesocr
+# Examens : python scripts/eval_facturesocr.py ~/Downloads/facturesocr/test --model runs/extract_v16/best.pt
+#           python scripts/eval_ocr_exam.py ~/Downloads/plusFacteurs.pdf --model runs/extract_v16/best.pt
+#           python scripts/eval_exam.py ~/Downloads/plusFacteurs.pdf --model runs/extract_v16/best.pt
+#           python scripts/eval_word_exam.py --model runs/extract_v16/best.pt
+#           python scripts/eval_excel_exam.py --model runs/extract_v16/best.pt
+init_from: runs/extract_v13/best.pt
+init_keep_head: true
+name: extract_v16
+seed: 0
+data: ["data/processed/synth-pro_*.jsonl", "data/processed/synth-fr_*.jsonl",
+       "data/processed/synth-xlsx_*.jsonl", "data/processed/synth-docx_*.jsonl",
+       "data/processed/synth-ocr_*.jsonl", "data/processed/facturesocr_*.jsonl",
+       "data/processed/xfund-fr_*.jsonl", "data/annotations/real-fr.jsonl"]
+tokenizer: runs/tokenizer/tokenizer.json
+stride: 128
+limit_val: 800
+oversample: {xfund-fr: 4, real-fr: 20, synthetic-xlsx: 1, synthetic-docx: 2, synthetic-ocr: 2, facturesocr: 2}
+augment: {scale: 0.1, shift: 60, jitter: 4, token_noise: 0.03}
+model: {hidden: 256, layers: 6, heads: 4, ffn: 1024, max_len: 512, dropout: 0.1, use_layout: true}
+epochs: 4
+patience: 3
+batch_size: 16
+grad_accum: 2
+lr: 5.0e-5
+warmup_ratio: 0.05
+weight_decay: 0.01
+max_grad_norm: 1.0
+o_weight: 0.5
+fp16: true
+num_workers: 2
+label_smoothing: 0.1

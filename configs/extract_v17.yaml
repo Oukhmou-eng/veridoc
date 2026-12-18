@@ -1,0 +1,35 @@
+# v17 : factures générées avec deux mises en page de plus (vendeur sans titre à côté du client, numéro + date en phrase). Continue v16.2.
+# AVANT :
+#   python scripts/generate_invoices.py --kind pro --n 20000 --no-pdf
+#   python scripts/make_ocr_extract_data.py --n 3000 --workers 4
+# Examens : python scripts/eval_facturesocr.py ~/Downloads/facturesocr/test --model runs/extract_v17/best.pt
+#           python scripts/eval_ocr_exam.py ~/Downloads/plusFacteurs.pdf --model runs/extract_v17/best.pt
+#           python scripts/eval_exam.py ~/Downloads/plusFacteurs.pdf --model runs/extract_v17/best.pt
+#           python scripts/eval_word_exam.py --model runs/extract_v17/best.pt
+#           python scripts/eval_excel_exam.py --model runs/extract_v17/best.pt
+init_from: runs/extract_v16_2/best.pt
+init_keep_head: true
+name: extract_v17
+seed: 0
+data: ["data/processed/synth-pro_*.jsonl", "data/processed/synth-fr_*.jsonl",
+       "data/processed/synth-xlsx_*.jsonl", "data/processed/synth-docx_*.jsonl",
+       "data/processed/synth-ocr_*.jsonl", "data/processed/facturesocr_*.jsonl",
+       "data/processed/xfund-fr_*.jsonl", "data/annotations/real-fr.jsonl"]
+tokenizer: runs/tokenizer/tokenizer.json
+stride: 128
+limit_val: 800
+oversample: {xfund-fr: 4, real-fr: 20, synthetic-xlsx: 1, synthetic-docx: 2, synthetic-ocr: 2, facturesocr: 1}
+augment: {scale: 0.1, shift: 60, jitter: 4, token_noise: 0.03}
+model: {hidden: 256, layers: 6, heads: 4, ffn: 1024, max_len: 512, dropout: 0.1, use_layout: true}
+epochs: 3
+patience: 3
+batch_size: 16
+grad_accum: 2
+lr: 5.0e-5
+warmup_ratio: 0.05
+weight_decay: 0.01
+max_grad_norm: 1.0
+o_weight: 0.5
+fp16: true
+num_workers: 2
+label_smoothing: 0.1

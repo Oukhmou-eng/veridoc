@@ -1,0 +1,18 @@
+# Pré-entraînement MLM v7 : comme pretrain_small, mais XFUND-fr répété 10 fois (les formulaires réels
+# pèsent enfin dans le corpus), boîtes perturbées, et 40 époques (la perte baissait encore à 20).
+name: pretrain_v7
+seed: 0
+data: ["data/processed/synth-fr_*.jsonl", "data/processed/xfund-fr_*.jsonl"]
+tokenizer: runs/tokenizer/tokenizer.json
+limit_val: 300
+oversample: {xfund-fr: 10}
+augment: {scale: 0.1, shift: 60, jitter: 4, token_noise: 0.0}   # pas de bruit de tokens : le masquage en fait déjà
+model: {hidden: 256, layers: 6, heads: 4, ffn: 1024, max_len: 512, dropout: 0.1, use_layout: true}
+epochs: 40
+batch_size: 16
+grad_accum: 2
+lr: 5.0e-4
+warmup_ratio: 0.05
+weight_decay: 0.01
+fp16: true
+num_workers: 2

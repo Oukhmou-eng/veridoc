@@ -1,0 +1,19 @@
+# Test de bon sens : un petit modèle doit apprendre PAR CŒUR 50 factures (F1 proche de 1).
+# Si ce n'est pas le cas, le bug est dans les données ou le code, pas dans la taille du modèle.
+name: debug_overfit
+seed: 0
+data: ["data/processed/synth-fr_*.jsonl"]
+tokenizer: runs/tokenizer/tokenizer.json
+limit_train: 50
+validate_on_train: true
+model: {hidden: 128, layers: 2, heads: 4, ffn: 512, max_len: 512, dropout: 0.0, use_layout: true}
+epochs: 60
+patience: 60
+batch_size: 8
+grad_accum: 1
+lr: 1.0e-3
+warmup_ratio: 0.05
+weight_decay: 0.0
+o_weight: 1.0
+fp16: true
+num_workers: 0

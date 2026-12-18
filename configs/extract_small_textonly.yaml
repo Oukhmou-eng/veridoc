@@ -1,0 +1,19 @@
+# Baseline « texte seul » : même modèle SANS les boîtes. Sert à mesurer ce que la mise en page apporte.
+name: extract_small_textonly
+seed: 0
+data: ["data/processed/synth-fr_*.jsonl", "data/processed/xfund-fr_*.jsonl"]
+tokenizer: runs/tokenizer/tokenizer.json
+stride: 128
+limit_val: 500
+model: {hidden: 256, layers: 6, heads: 4, ffn: 1024, max_len: 512, dropout: 0.1, use_layout: false}
+epochs: 30
+patience: 5            # arrêt si la F1 de validation ne progresse plus pendant 5 époques
+batch_size: 16         # si « CUDA out of memory » : 8, et grad_accum: 4
+grad_accum: 2          # batch effectif = 32
+lr: 3.0e-4
+warmup_ratio: 0.05
+weight_decay: 0.01
+max_grad_norm: 1.0
+o_weight: 0.5          # "O" pèse moitié moins : aide les champs rares
+fp16: true             # jamais bf16 sur une RTX 2060
+num_workers: 2

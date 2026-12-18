@@ -1,0 +1,24 @@
+# v7 : même modèle que extract_small, entraîné pour mieux généraliser.
+# - générateur plus varié (régénère les factures avec la v7 !)
+# - XFUND-fr répété 10 fois (il ne pesait que ~2 % des documents)
+# - perturbations des boîtes et un peu de bruit sur les tokens à chaque passage
+name: extract_v7
+seed: 0
+data: ["data/processed/synth-fr_*.jsonl", "data/processed/xfund-fr_*.jsonl"]
+tokenizer: runs/tokenizer/tokenizer.json
+stride: 128
+limit_val: 500
+oversample: {xfund-fr: 10}
+augment: {scale: 0.1, shift: 60, jitter: 4, token_noise: 0.03}
+model: {hidden: 256, layers: 6, heads: 4, ffn: 1024, max_len: 512, dropout: 0.1, use_layout: true}
+epochs: 30
+patience: 6
+batch_size: 16
+grad_accum: 2
+lr: 3.0e-4
+warmup_ratio: 0.05
+weight_decay: 0.01
+max_grad_norm: 1.0
+o_weight: 0.5
+fp16: true
+num_workers: 2
