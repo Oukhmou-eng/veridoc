@@ -21,9 +21,10 @@ from veridoc.agents.reader import read
 from veridoc.agents.state import InvoiceState
 from veridoc.agents.verifier import verdict, verify
 from veridoc.extraction.infer import Extractor
+from veridoc.extraction.routing import model_label, second_model, select_model
 from veridoc.schema import Document
 
-DEFAULT_MODEL = "runs/extract_v19/best.pt"
+DEFAULT_MODEL = "auto"
 
 
 def build_graph(extractor=None, model: str | Path = DEFAULT_MODEL,
@@ -32,12 +33,7 @@ def build_graph(extractor=None, model: str | Path = DEFAULT_MODEL,
 
     `extractor` : objet exposant `.extract(doc)` (tests, modèles alternatifs). Sinon `Extractor(model)`
     est chargé au premier passage — pas au montage du graphe."""
-    loaded: list[Any] = [extractor]
-
-    def get_extractor():
-        if loaded[0] is None:
-            loaded[0] = Extractor(model)
-        return loaded[0]
+    loaded: dict[Path, Extractor] = {}
 
     def reader_node(state: InvoiceState) -> dict:
         kind, doc = read(state["path"], via_pdf=via_pdf)
@@ -45,8 +41,16 @@ def build_graph(extractor=None, model: str | Path = DEFAULT_MODEL,
 
     def extractor_node(state: InvoiceState) -> dict:
         doc = Document.from_dict(state["document"])
-        fields = extract_fields(get_extractor(), doc)
-        return {"fields": [f.to_dict() for f in fields]}
+        selected, label = extractor, "custom"
+        secondary = None
+        if selected is None:
+            path = select_model(state["kind"], model, via_pdf=via_pdf)
+            secondary = second_model(path, model)
+            if path not in loaded:
+                loaded[path] = Extractor(path)
+            selected, label = loaded[path], model_label(path)
+        fields = extract_fields(selected, doc, secondary)
+        return {"model": label, "fields": [f.to_dict() for f in fields]}
 
     def verifier_node(state: InvoiceState) -> dict:
         checks = verify(state.get("fields", []), confidence_threshold=confidence_threshold)

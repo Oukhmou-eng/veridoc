@@ -45,8 +45,10 @@ export default function App() {
   const [dragOver, setDragOver] = useState(false);
   const [sort, setSort] = useState({ key: "order", asc: true });
 
-  async function loadFile(f) {
-    if (!f) return;
+  const [mode, setMode] = useState("auto");
+
+  async function loadFile(f, selected = mode) {
+    if (!f || loading) return;
     setFile(f);
     setRows([]);
     setMeta(null);
@@ -57,7 +59,8 @@ export default function App() {
     }
     setLoading(true);
     try {
-      const res = await fetch(`/api/extract?filename=${encodeURIComponent(f.name)}`, {
+      const params = new URLSearchParams({ filename: f.name, model: selected });
+      const res = await fetch(`/api/extract?${params}`, {
         method: "POST",
         headers: { "Content-Type": "application/octet-stream" },
         body: f,
@@ -65,7 +68,7 @@ export default function App() {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.detail || `Erreur serveur (${res.status})`);
       setRows((body.fields || []).map((r, i) => ({ ...r, id: `${r.name}-${i}`, order: i + 1 })));
-      setMeta({ kind: body.kind, verdict: body.verdict, checks: body.checks || [] });
+      setMeta({ kind: body.kind, model: body.model, verdict: body.verdict, checks: body.checks || [] });
     } catch (e) {
       setError(
         e instanceof TypeError
@@ -120,6 +123,18 @@ export default function App() {
       </header>
 
       <section className="card">
+        <label className="model-choice">
+          Modèle d’extraction
+          <select value={mode} disabled={loading} onChange={(e) => {
+            const selected = e.target.value;
+            setMode(selected);
+            if (file) loadFile(file, selected);
+          }}>
+            <option value="auto">Automatique selon le format</option>
+            <option value="v19">v19 · Généraliste</option>
+          </select>
+          {file && <small>Changer de modèle relance l’extraction.</small>}
+        </label>
         <div
           className={`dropzone ${dragOver ? "dropzone-over" : ""}`}
           onDragOver={(e) => {
@@ -142,6 +157,7 @@ export default function App() {
           <input
             ref={inputRef}
             type="file"
+            disabled={loading}
             accept={ACCEPT}
             hidden
             onChange={(e) => loadFile(e.target.files?.[0])}
@@ -156,7 +172,7 @@ export default function App() {
                 {file.type || "type inconnu"} · {fmtBytes(file.size)}
               </div>
             </div>
-            <button className="btn-ghost" onClick={clearAll} type="button">
+            <button className="btn-ghost" onClick={clearAll} type="button" disabled={loading}>
               Retirer
             </button>
           </div>
@@ -171,6 +187,7 @@ export default function App() {
             <h2>Champs extraits</h2>
             <div className="badges">
               {meta && <span className="count">{meta.kind}</span>}
+              {meta?.model && <span className="count">{meta.model}</span>}
               {meta && (
                 <span className={`verdict ${meta.verdict === "accept" ? "v-ok" : "v-review"}`}>
                   {meta.verdict === "accept" ? "Acceptée" : "À relire"}
@@ -210,7 +227,12 @@ export default function App() {
                         <td className="value">{r.value ?? "—"}</td>
                         <td className="muted">{r.text}</td>
                         <td>
-                          <span className={confClass(r.confidence)}>{fmtConf(r.confidence)}</span>
+                          {r.review_reason === "libellé" ? (
+                            <span className="conf conf-mid">D’après le libellé</span>
+                          ) : (
+                            <span className={confClass(r.confidence)}>{fmtConf(r.confidence)}</span>
+                          )}
+                          {r.review_reason && <div className="fld-code">À confirmer · {r.review_reason}</div>}
                         </td>
                         <td className="num">{r.page}</td>
                         <td className="mono">{r.bbox.join(", ")}</td>

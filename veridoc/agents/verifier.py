@@ -43,6 +43,9 @@ def verify(fields: list[dict], confidence_threshold: float = 0.5, today: date | 
     """Applique toutes les règles et renvoie la liste des contrôles."""
     today = today or date.today()
     checks: list[Check] = []
+    flagged = [f["name"] for f in fields if f.get("review_reason")]
+    if flagged:
+        checks.append(Check("arbitrage", "warn", "Champs à confirmer : " + ", ".join(sorted(set(flagged)))))
 
     # 1. Champs obligatoires présents
     missing = [n for n in REQUIRED_FIELDS if _first(fields, n) is None]

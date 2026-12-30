@@ -7,6 +7,7 @@ from typing import TypedDict
 
 class InvoiceState(TypedDict, total=False):
     path: str                  # fichier d'entrée
+    model: str                 # modèle effectivement utilisé
     kind: str                  # pdf-digital | pdf-scan | docx | xlsx | image
     document: dict             # Document.to_dict() (format commun)
     fields: list[dict]         # ExtractedField.to_dict(), recollés (merge_multiline)

@@ -61,16 +61,15 @@ def qty(v) -> str | None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", help="dossier test/ (ou validation/) du zip facturesocr")
-    ap.add_argument("--model", default=None, help="défaut : le plus récent de runs/")
+    ap.add_argument("--model", default=None, help="défaut : extracteur des images")
     ap.add_argument("--details", action="store_true")
     ap.add_argument("--ocr-cache", default=None, help="(dev) dossier de mots OCR déjà lus, en JSON")
     args = ap.parse_args()
 
     if args.model is None:
-        sys.path.insert(0, str(ROOT / "scripts"))
-        from extract import latest_model
+        from veridoc.extraction.routing import select_model
 
-        args.model = latest_model()
+        args.model = select_model("image")
     print(f"modèle d'extraction : {args.model}")
     ex = Extractor(ROOT / args.model)
     models = None if args.ocr_cache else load_models()

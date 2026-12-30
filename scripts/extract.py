@@ -19,27 +19,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from veridoc.agents.extractor import extract_fields  # noqa: E402
+from veridoc.agents.reader import detect_kind  # noqa: E402
 from veridoc.extraction.assemble import group_items, merge_multiline  # noqa: E402
 from veridoc.extraction.infer import Extractor  # noqa: E402
+from veridoc.extraction.routing import model_label, second_model, select_model  # noqa: E402
 from veridoc.parsers import parse_file  # noqa: E402
 from veridoc.viz import draw_page  # noqa: E402
-
-
-def latest_model() -> str:
-    """Le modèle d'extraction le plus récent dans runs/ (extract_v13 > extract_v11_1 > extract_v7…)."""
-    import re
-
-    best, best_v = "runs/extract_v13/best.pt", ()
-    for p in (ROOT / "runs").glob("extract_v*/best.pt"):
-        m = re.match(r"extract_v(\d+(?:_\d+)*)", p.parent.name)
-        if m:
-            v = tuple(int(x) for x in m.group(1).split("_"))
-            if v > best_v:
-                best, best_v = str(p.relative_to(ROOT)), v
-    return best
-
-
-DEFAULT_MODEL = latest_model()  # v15.3 : avant, toujours l'ancien extract_v7_pretrained
 
 
 def render_pdf_pages(pdf: Path, out_dir: Path, stem: str) -> list[str]:
@@ -114,7 +100,7 @@ def show_register(reg, path: Path, out_dir: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("file")
-    ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--model", default="auto", help="auto, v19 ou chemin vers un fichier .pt")
     ap.add_argument("--via-pdf", action="store_true", help="Word/Excel : passer par LibreOffice")
     ap.add_argument("--all-fields", action="store_true", help="inclure KEY / VALUE / HEADER (formulaires)")
     ap.add_argument("--out", default=str(ROOT / "runs" / "extract_out"))
@@ -142,14 +128,18 @@ def main() -> None:
     if n_words == 0:
         raise SystemExit("Aucun mot trouvé.")
 
-    print(f"modèle d'extraction : {args.model}")
-    ex = Extractor(ROOT / args.model)
+    model = select_model(detect_kind(path, doc), args.model, via_pdf=args.via_pdf)
+    print(f"modèle d'extraction : {model}")
+    ex = Extractor(model)
     # v9.1 : morceaux d’une même désignation / adresse (coupés par la lecture ligne par ligne) fusionnés
-    fields = merge_multiline(ex.extract(doc, include_generic=args.all_fields))
+    if args.all_fields:
+        fields = merge_multiline(ex.extract(doc, include_generic=True))
+    else:
+        fields = extract_fields(ex, doc, second_model(model, args.model))
 
     print(f"\n{'Champ':<18} {'Confiance':>9}  Page  {'Valeur normalisée':<22} Texte")
     for f in sorted(fields, key=lambda f: (f.page, f.bbox[1], f.bbox[0])):
-        flag = "  <- à vérifier" if f.confidence < 0.9 or f.value is None else ""
+        flag = "  <- à vérifier" if f.confidence < 0.9 or f.value is None or f.review_reason else ""
         where = f" [{', '.join(f.cells)}]" if f.cells else ""
         print(f"{f.name:<18} {f.confidence:>9.3f}  {f.page:>4}  {str(f.value):<22} {f.text}{where}{flag}")
 
@@ -164,7 +154,8 @@ def main() -> None:
                 f"{it['confidence']:.2f}   {it['desc']}{flag}"
             )
 
-    payload = {"file": str(path), "fields": [f.to_dict() for f in fields], "items": items}
+    payload = {"file": str(path), "model": model_label(model),
+               "fields": [f.to_dict() for f in fields], "items": items}
     (out_dir / f"{path.stem}.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False))
 
     # images : on remplace les étiquettes par les prédictions et on dessine
@@ -178,10 +169,13 @@ def main() -> None:
         images = [str(src)] if len(doc.pages) == 1 else []
     else:
         images = []
-    predicted = ex.label_words(doc, invoice_only=not args.all_fields)
     for p_idx, page in enumerate(doc.pages):
-        for w, lab in zip(page.words, predicted[p_idx][0], strict=True):
-            w.label = lab
+        for w in page.words:
+            w.label = "O"
+        for field in fields:
+            if field.page == page.number:
+                for offset, idx in enumerate(field.word_ids):
+                    page.words[idx].label = ("I-" if offset else "B-") + field.name
         if p_idx < len(images):
             page.image_path = images[p_idx]
         draw_page(page, out_dir / f"{path.stem}_p{page.number}.png")

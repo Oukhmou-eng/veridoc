@@ -119,6 +119,7 @@ class ExtractedField:
     bbox: tuple[int, int, int, int]  # union des boîtes des mots, échelle 0–1000
     word_ids: list[int]
     cells: list[str] | None = None  # Excel : cellules sources
+    review_reason: str | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)

@@ -1,0 +1,841 @@
+% !TeX program = xelatex
+% VeriDoc — rapport autonome. Copier tout ce fichier dans main.tex sur Overleaf.
+% Choisir XeLaTeX, puis recompiler deux fois si le sommaire est vide.
+% Aucune image, bibliographie externe, police privée ni option shell-escape.
+% Personnaliser uniquement les lignes suivantes si nécessaire.
+\documentclass[11pt,a4paper]{article}
+\newcommand{\Auteur}{Équipe VeriDoc}
+\newcommand{\Structure}{Projet VeriDoc}
+\newcommand{\Edition}{30 décembre 2026}
+\newcommand{\SousTitre}{Extraction et vérification de données de facturation}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\fi
+\usepackage[french]{babel}
+\usepackage[margin=23mm,top=24mm,bottom=24mm,headheight=15pt]{geometry}
+\usepackage{amsmath,booktabs,tabularx,array,xcolor,fancyhdr,listings}
+\usepackage{tikz}
+\usetikzlibrary{babel,arrows.meta}
+\usepackage{hyperref}
+\definecolor{Encre}{HTML}{142C45}
+\definecolor{Mer}{HTML}{006F70}
+\definecolor{Gris}{HTML}{465D71}
+\definecolor{Brume}{HTML}{EFF5F7}
+\definecolor{Orange}{HTML}{984611}
+\hypersetup{pdftitle={VeriDoc : rapport technique de conception et d'évaluation},
+ pdfauthor={\Auteur},colorlinks=true,linkcolor=Encre,urlcolor=Mer,citecolor=Mer}
+\urlstyle{tt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setlength{\tabcolsep}{5pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.19}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{1}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\bfseries\color{Mer}VeriDoc}
+\fancyhead[R]{\small\sffamily\color{Gris}Rapport technique \enspace / \enspace \Edition}
+\fancyfoot[L]{\footnotesize\sffamily\color{Gris}\Structure}
+\fancyfoot[R]{\small\sffamily\bfseries\color{Mer}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\source}[1]{\par\smallskip{\raggedright\footnotesize\let\small\footnotesize
+  \color{Gris}\textbf{Repères :} #1\par}}
+\newcommand{\partie}[1]{\clearpage\section{#1}}
+\newcommand{\titre}[1]{\par\medskip{\large\sffamily\bfseries\color{Mer}#1\par}\nobreak}
+\newcommand{\note}[2]{\par\medskip\begingroup\setlength{\fboxsep}{9pt}%
+  \noindent\colorbox{Brume}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+  \textbf{\color{Mer}#1}\enspace #2}}\par\endgroup\smallskip}
+\newcommand{\tableau}[2]{\par\smallskip\begingroup\small
+  \begin{tabularx}{\linewidth}{@{}#1@{}}\toprule #2\bottomrule\end{tabularx}
+  \par\endgroup\smallskip}
+\newcommand{\barre}[1]{\textcolor{Mer}{\rule{#1mm}{1.5ex}}}
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{Brume},
+  columns=fullflexible,breaklines=true,keepspaces=true,showstringspaces=false,
+  frame=single,framerule=0pt,framesep=6pt,xleftmargin=7pt,xrightmargin=7pt,
+  aboveskip=8pt,belowskip=8pt}
+\begin{document}
+\color{Encre}
+\begin{titlepage}
+\sffamily
+\noindent{\bfseries\color{Mer}RAPPORT TECHNIQUE}\hfill\Edition
+\par\smallskip\textcolor{Mer}{\rule{\linewidth}{1.3pt}}
+\vspace*{19mm}
+
+{\fontsize{48}{54}\selectfont\bfseries VeriDoc\par}
+\vspace{4mm}
+{\LARGE\bfseries\SousTitre\par}
+\vspace{5mm}
+{\large\color{Gris}Environnement, données, OCR, modèles spatiaux,\\
+entraînement et évaluation des versions v1 à v22\par}
+\vspace{17mm}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small]
+  \fill[Brume] (0,0) rectangle (15.8,5.3);
+  \fill[white] (0.6,0.5) rectangle (7.3,4.8);
+  \node[anchor=west,font=\sffamily\bfseries] at (1,4.25) {FACTURE};
+  \node[anchor=east] at (6.95,4.25) {FAC-2026-0342};
+  \draw[Gris!40] (1,3.8)--(6.9,3.8);
+  \node[anchor=west] at (1,3.3) {Vendeur};
+  \node[anchor=west] at (1,2.7) {Dupont Services SARL};
+  \node[anchor=west] at (1,1.3) {Total TTC};
+  \node[anchor=east] at (6.9,1.3) {2\,789,15 EUR};
+  \draw[Mer,thick] (4.3,0.98) rectangle (6.95,1.62);
+  \draw[Mer,thick,-{Stealth}] (6.95,1.3)--(8.15,1.3)--(8.15,2.65)--(9,2.65);
+  \node[anchor=west,text=Mer,font=\sffamily\bfseries] at (9.2,3.65) {CHAMP EXTRAIT};
+  \node[anchor=west,font=\ttfamily] at (9.2,2.65) {TOTAL = 2789.15};
+  \node[anchor=west,text=Gris] at (9.2,1.75) {Page 1 \enspace / \enspace zone source};
+\end{tikzpicture}
+\par{\footnotesize\color{Gris}Illustration reconstruite à partir d'un exemple fictif du lot public.}
+\vfill
+{\large\bfseries\Auteur\par}
+\Structure\par
+{\color{Gris}État du prototype local \enspace / \enspace Référence Git : \texttt{6b66608} et évolutions locales}
+\end{titlepage}
+\pagenumbering{roman}
+{\setlength{\parskip}{0pt}\small\tableofcontents}
+\vfill
+{\footnotesize\color{Gris}Les liens du sommaire sont actifs. Les chemins cités sont relatifs à la racine du dépôt. Les données de mesure correspondent aux fichiers locaux disponibles à la date du rapport.}
+\clearpage
+\pagenumbering{arabic}
+\linespread{1.09}\selectfont
+
+\section{Synthèse et décisions techniques}
+Une facture peut indiquer deux fois le même montant, présenter trois dates et placer le fournisseur à droite du client. Pour automatiser sa lecture, il faut identifier le rôle de chaque valeur, retrouver ses mots d'origine et repérer les incohérences avant d'accepter le résultat. VeriDoc traite ce problème avec un modèle qui combine le texte et la position des mots, puis avec des contrôles explicites.
+
+\note{Décision actuelle.}{La v20 reste la référence pour les quatre formats. Sur les PDF et les images ambiguës, le système peut consulter la v21 Mix pour cinq champs d'en-tête. La v22 reste disponible pour les expériences.}
+
+\titre{Ce que montrent les essais}
+\tableau{P{39mm}Y}{
+\textbf{Question} & \textbf{Résultat observé}\\\midrule
+Quelle version généralise le mieux ? & Sur les examens historiques, la v20 retrouve 121 champs sur 126 en PDF, 74 sur 78 en Word et 99 sur 105 en Excel avant arbitrage par libellés.\\
+Quel est l'apport du second modèle ? & Sur six exemples publics distincts, les premières valeurs correctes passent de 30 à 37 sur 47 en PDF, et de 34 à 37 en image, avant résolution finale.\\
+Que reçoit l'utilisateur ? & Après résolution, l'API renvoie 47 valeurs justes sur 47 en PDF et 46 sur 47 en image pour les huit types de champs évalués. La v20 avec les mêmes règles atteignait déjà ces résultats.\\
+Quelle part est automatisée ? & Les 22 fichiers du lot public ont reçu le verdict de relecture. Aucun n'a franchi tous les contrôles.\\
+}
+\titre{Périmètre de la conclusion}
+Les résultats portent sur des factures principalement francophones. Le projet inclut des mises en page françaises et marocaines simulées. La qualité sur un flux réel de fournisseurs marocains, les factures en arabe et les documents manuscrits reste à établir. Les six cas publics ont servi au diagnostic et à la conception des règles. Ils permettent de suivre les régressions, sans fournir une estimation indépendante de la qualité en exploitation.
+
+Le rapport sépare trois niveaux : les prédictions du réseau, les valeurs après regroupement et correction, puis le verdict métier. Une valeur juste peut être signalée pour confirmation si elle provient d'une règle ou si plusieurs candidats se contredisent.
+\source{\code{runs/v22/active.json}, \code{runs/v22/dual.json}, \code{runs/v22/raw.json} et \code{runs/v22/resolved.json}.}
+
+\partie{Besoins, périmètre et architecture}
+\titre{Contrat fonctionnel}
+Le système reçoit un fichier, reconnaît sa structure et renvoie une liste de champs. Chaque champ comporte le texte observé, une valeur normalisée, une page, une boîte englobante et les indices des mots associés. Les montants et les dates doivent pouvoir être comparés entre eux. Le résultat doit signaler les cas où une décision humaine reste nécessaire.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small,
+ box/.style={draw=Mer,fill=Brume,rounded corners=2pt,align=center,minimum height=1.05cm,text width=4.15cm},
+ flow/.style={-{Stealth},draw=Gris,thick}]
+ \node[box] (a) at (0,0) {PDF avec texte\\pdfplumber};
+ \node[box] (b) at (5.1,0) {Image ou PDF scanné\\Détection et lecture OCR};
+ \node[box] (c) at (10.2,0) {Word ou Excel\\Lecture native};
+ \node[box,text width=9cm] (d) at (5.1,-1.9) {Document commun : pages, mots et coordonnées};
+ \node[box,text width=9cm] (e) at (5.1,-3.6) {Spécialiste v20 : BPE, Transformer et étiquettes BIO};
+ \node[box,text width=9cm] (f) at (5.1,-5.3) {Regroupement, seconde lecture éventuelle et résolution};
+ \node[box,text width=9cm] (g) at (5.1,-7) {Contrôles comptables, dates et confiance};
+ \node[box] (h) at (2.4,-8.8) {Acceptation};
+ \node[box] (i) at (7.8,-8.8) {Relecture humaine};
+ \draw[flow] (a.south) -- ++(0,-0.38) -| ([xshift=-33mm]d.north);
+ \draw[flow] (c.south) -- ++(0,-0.38) -| ([xshift=33mm]d.north);
+ \draw[flow] (b)--(d); \draw[flow] (d)--(e); \draw[flow] (e)--(f); \draw[flow] (f)--(g);
+ \draw[flow] ([xshift=-27mm]g.south)--(h.north);
+ \draw[flow] ([xshift=27mm]g.south)--(i.north);
+\end{tikzpicture}
+\end{center}
+\titre{Responsabilités des composants}
+Les parseurs reconstruisent les mots. L'OCR intervient lorsque le texte doit être lu dans les pixels. Le Transformer attribue une catégorie aux mots. Les règles regroupent les fragments et arbitrent certains conflits. Le vérificateur rend la décision. Ces responsabilités distinctes permettent de localiser une erreur : une cellule absente du texte d'entrée ne sera pas récupérée par un nouvel entraînement du classifieur.
+
+L'API appelle directement les fonctions de lecture, d'extraction et de vérification. Le graphe LangGraph offre en plus une interruption et une reprise. Le traitement courant fonctionne localement sans requête à un grand modèle de langage.
+\source{\code{veridoc/parsers/}, \code{veridoc/ocr/}, \code{veridoc/extraction/}, \code{veridoc/agents/} et \code{veridoc/api/main.py}.}
+
+\partie{Environnement matériel et logiciel}
+\titre{Machine observée}
+\tableau{P{43mm}Y}{
+\textbf{Composant} & \textbf{Configuration relevée}\\\midrule
+Système & Fedora Linux 45 Workstation, architecture x86-64, noyau \code{7.3.7-300.fc45.x86_64}.\\
+Processeur et mémoire & Intel Core i7-10870H à 2,20 GHz, 16 processeurs logiques ; environ 15 Gio de mémoire vive visibles sous Linux.\\
+Carte graphique & NVIDIA GeForce RTX 2060 ; 6\,144 Mio de mémoire annoncés par le pilote 620.85.02.\\
+Calcul numérique & Python 3.12.16, PyTorch \code{2.14.1+cu126}, environnement CUDA 12.6 signalé par PyTorch, NumPy 2.5.4.\\
+}
+Le dépôt déclare Python 3.11 ou supérieur. Les commandes de préparation et l'intégration continue utilisent Python 3.12. Les données ci-dessus décrivent la machine consultée ; elles ne définissent pas une configuration minimale universelle.
+
+\titre{Bibliothèques et rôles}
+\tableau{P{44mm}Y}{
+\textbf{Groupe} & \textbf{Composants principaux}\\\midrule
+Documents & pdfplumber 0.11.11, pypdfium2 5.15.2, python-docx 1.2.0 et openpyxl 3.1.5.\\
+Images et synthèse & Pillow 13.0.0, OpenCV headless 5.1.0.95, ReportLab 5.1.3, Faker 40.69.0.\\
+Apprentissage & PyTorch, tokenizers 0.23.3 et configurations YAML. Le modèle est implémenté directement avec les modules de PyTorch.\\
+Application & FastAPI 0.166.0, Uvicorn 0.56.0, LangGraph 1.3.0. Interface React 19, Vite 8, Node.js 22.14.0.\\
+Qualité & pytest 9.2.0, Ruff 0.17.6, Git et workflow GitHub Actions.\\
+}
+\titre{Pourquoi cette configuration ?}
+La mémoire graphique limite la longueur des séquences et la taille des lots. Le projet combine précision mixte FP16 sur CUDA, accumulation de gradients et découpage en fenêtres. Sur processeur, le chemin d'entraînement désactive le FP16. La mémoire consommée par les poids, les activations et les états de l'optimiseur varie selon la tâche. Le pic enregistré pendant un entraînement ne permet pas de prédire à lui seul le coût du service web.
+\source{\code{pyproject.toml}, \code{ui/package.json}, \code{.python-version}, environnement \code{.venv}, sorties de \code{nvidia-smi}, \code{lscpu} et \code{free}.}
+
+\partie{Installation et mise en service locale}
+\titre{Préparer l'environnement Python}
+Depuis la racine d'une copie de travail neuve, installer Git, \code{uv} et un pilote NVIDIA compatible si le GPU est utilisé. Sous Windows, le guide du dépôt décrit Ubuntu 24.04 dans WSL2. Le pilote est celui de Windows ; conserver le projet dans le système de fichiers Linux. Sous Fedora natif, WSL2 est inutile.
+\begin{lstlisting}
+uv python install 3.12
+uv venv --python 3.12
+source .venv/bin/activate
+# Exemple CUDA 12.6 si les roues sont disponibles pour cet environnement
+uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+uv pip install -e ".[data,ml,app,dev]"
+python scripts/check_gpu.py
+\end{lstlisting}
+Vérifier la roue compatible avec le pilote sur \href{https://pytorch.org/get-started/locally/}{le sélecteur officiel PyTorch}. PyTorch est installé séparément. Pour reproduire un essai, archiver les versions réellement installées, le pilote, les configurations, les poids et le tokenizer. Un environnement Python seul ne contient pas ces poids.
+
+\titre{Démarrer les processus de développement}
+\begin{lstlisting}
+# Terminal 1 : depuis la racine, environnement Python actif
+python -m uvicorn veridoc.api.main:app --host 127.0.0.1 --port 8000
+
+# Terminal 2 : depuis la racine
+cd ui
+npm ci
+npm run dev
+\end{lstlisting}
+Vite utilise le port 5173 et redirige les demandes \code{/api} vers le port 8000. La commande \code{npm run build} produit les fichiers de diffusion. LibreOffice est requis pour l'option de conversion Office en PDF. L'extraction native utilise les bibliothèques Python.
+
+\titre{Services auxiliaires}
+Le fichier Compose définit PostgreSQL 17 avec pgvector sur 5432 et Redis 7 sur 6379. Le profil facultatif \code{annotation} ajoute Label Studio sur 8080. Pour les essayer, créer un fichier \code{.env} privé à partir de l'exemple, remplacer les identifiants de démonstration et exécuter :
+\begin{lstlisting}
+docker compose up -d
+python scripts/check_db.py
+\end{lstlisting}
+L'API actuelle n'exige pas ces services pour extraire une facture. Le fichier Compose ne démarre ni l'API ni l'interface. Ne pas publier les ports de développement sur un réseau non maîtrisé.
+\source{\code{docs/INSTALL_WSL2.md}, \code{docker-compose.yml}, \code{ui/vite.config.js}, \code{scripts/check_gpu.py}.}
+
+\partie{Représentation des documents et des champs}
+\titre{Un format commun à toutes les entrées}
+Dans les corpus JSONL, chaque ligne encode un \code{Document}. Son identifiant, sa source et son ensemble d'appartenance accompagnent une liste de \code{Page}. Chaque page conserve ses dimensions et des objets \code{Word}. Un mot associe son texte à une boîte, une étiquette, une confiance OCR éventuelle et, dans un classeur, une référence de cellule.
+
+Pour une page de largeur $W$ et de hauteur $H$, les coordonnées sont ramenées à une grille commune. En notant $c(u)=\min(1000,\max(0,\operatorname{arrondi}(u)))$, on obtient :
+\[
+ b=\bigl(c(1000x_0/W),c(1000y_0/H),c(1000x_1/W),c(1000y_1/H)\bigr).
+\]
+Le coin supérieur gauche précède le coin inférieur droit. Le modèle peut ainsi comparer la position relative d'un montant sur un scan de grande taille et sur une page PDF. Les coordonnées d'une image redressée nécessitent la transformation inverse pour se superposer à la photo originale.
+
+\titre{Dictionnaire des cibles}
+\tableau{P{35mm}Y}{
+\textbf{Groupe} & \textbf{Étiquettes de base}\\\midrule
+Fournisseur & \code{VENDOR_NAME}, \code{VENDOR_ADDRESS}\\
+Client & \code{CUSTOMER_NAME}, \code{CUSTOMER_ADDRESS}\\
+Références & \code{INVOICE_NUMBER}, \code{DATE}, \code{DUE_DATE}\\
+Synthèse financière & \code{SUBTOTAL}, \code{TAX}, \code{TOTAL}, \code{CURRENCY}\\
+Lignes d'articles & \code{ITEM_DESC}, \code{ITEM_QTY}, \code{ITEM_UNIT_PRICE}, \code{ITEM_PRICE}\\
+Formulaires & \code{HEADER}, \code{KEY}, \code{VALUE}\\
+}
+Les 15 types de facture et les 3 types génériques sont encodés avec les préfixes BIO : \code{B-} ouvre un champ, \code{I-} le poursuit, \code{O} désigne le reste. Le classifieur produit donc $2\times18+1=37$ scores. En mode facture, les six sorties BIO génériques sont masquées.
+
+\titre{Exemple de provenance}
+\begin{lstlisting}
+Texte : Total    TTC    2          789,15     EUR
+BIO   : O        O      B-TOTAL    I-TOTAL    B-CURRENCY
+Valeur du montant : "2789.15"     Devise : "EUR"
+\end{lstlisting}
+Le résultat \code{ExtractedField} rassemble le texte et la valeur, la page, la boîte englobante, les indices des mots, les cellules disponibles, la confiance et un motif éventuel de relecture. Le schéma ne comporte pas encore de type dédié à l'IBAN, au SIRET ou à l'ICE.
+\source{\code{veridoc/schema.py}, \code{veridoc/labels.py}, \code{veridoc/extraction/infer.py}.}
+
+\partie{Corpus, annotation et séparation des données}
+\titre{Inventaire local}
+Le tableau donne le nombre de lignes dans chaque fichier JSONL. Une ligne représente un document, qui peut comporter plusieurs pages. La colonne d'entraînement précède le prélèvement de validation, les exclusions et les répétitions d'exemples.
+\tableau{Yrr}{
+\textbf{Corpus} & \textbf{Train} & \textbf{Test ou validation}\\\midrule
+Factures professionnelles synthétiques, PDF & 16\,339 & 3\,661\\
+Factures françaises synthétiques, PDF & 3\,960 & 1\,040\\
+Classeurs synthétiques & 8\,118 & 1\,882\\
+Documents Word synthétiques & 6\,478 & 1\,522\\
+Factures synthétiques relues par OCR & 2\,442 & 558\\
+FacturesOCR, données préparées & 798 & hors de ce dossier\\
+XFUND français, formulaires & 149 & 50 en validation\\
+}
+Les convertisseurs SROIE, CORD et FUNSD existent également. La présence d'un convertisseur dans le dépôt n'établit pas que le corpus a servi aux dernières versions. Les configurations et les journaux déterminent les sources effectivement utilisées.
+
+\titre{Séparer les gabarits plutôt que les seules valeurs}
+Les générateurs font varier l'en-tête, les blocs d'identité, les tableaux et les totaux. Une combinaison définit un gabarit. Les documents synthétiques sont séparés par gabarit pour réduire la mémorisation des emplacements. Dans les fichiers d'entraînement, \code{is_validation} réserve de façon déterministe environ 10\,\% des clés. La clé est le gabarit pour les identifiants synthétiques compatibles, sinon l'identifiant du document. Le plafonnement de la validation conserve en priorité les petites sources non synthétiques.
+
+\titre{Prévenir les contaminations}
+Le contrôle de l'examen \code{plusFacteurs} compare les 40 premiers mots de chaque page à des empreintes de référence. Un recouvrement d'au moins 80\,\% entraîne l'exclusion. Dans l'export local \code{real-fr.jsonl}, le seul document d'entraînement contient six pages ; les six sont écartées par ce contrôle. Le journal v20 PDF confirme que seuls les corpus synthétiques ont contribué à cet entraînement.
+
+\note{Limite du contrôle.}{La détection dépend du fichier d'empreintes et de la proximité du texte. Elle ne garantit pas l'indépendance de deux factures issues du même fournisseur. Une séparation supplémentaire par fournisseur est recommandée.}
+\source{\code{data/processed/}, \code{data/annotations/}, \code{veridoc/extraction/data.py} et \code{train.py}.}
+
+\partie{Génération et préparation des exemples}
+\titre{Factures synthétiques françaises et marocaines}
+Les générateurs produisent des entreprises, adresses, références et lignes de vente. Les variantes marocaines introduisent notamment MAD ou DH, ICE, RC et des indications bancaires. Les variantes françaises utilisent entre autres le SIRET et la TVA intracommunautaire. Les mentions accessoires jouent un rôle important : un numéro de commande ou une date de livraison peuvent ressembler à la référence recherchée.
+
+Pour les PDF, ReportLab compose les pages. L'alignement réattribue les catégories aux mots relus par le parseur. La lecture de l'artefact final expose le modèle aux découpages que l'on rencontrera à l'inférence. Les générateurs Word et Excel testent également les effets de la disposition et des conventions de chaque format.
+
+\titre{Faire apprendre les effets de l'OCR}
+Le script de préparation des exemples OCR choisit approximativement 80\,\% de pages professionnelles et 20\,\% de factures simples. Il rend les pages entre 120 et 220 points par pouce, avec trois variantes : propre (20\,\%), scan (45\,\%) et photo (35\,\%). Les quadrilatères de référence subissent la même déformation que l'image. L'OCR relit les pixels, puis les étiquettes sont transférées par correspondance géométrique.
+
+Un montant tel que « 3 190,00 » illustre le risque : si le premier chiffre reçoit une boîte trop étroite, il peut être annoté hors du total. La version 16.2 a corrigé l'estimation des limites à partir des colonnes d'encre et la continuité des désignations sur plusieurs lignes.
+
+\titre{Nouveaux gabarits pour v21 et v22}
+Le générateur \code{layouts.py} crée directement les mots, les boîtes et les étiquettes. Il varie les colonnes, l'empilement, l'ordre des dates, les noms, les taux et la ventilation fiscale. Une partie des libellés est en anglais. Ces exemples diversifient la géométrie à faible coût. Ils ne reproduisent ni les erreurs d'un tableur ni les défauts optiques d'une photographie.
+
+\titre{Annotation humaine}
+\begin{lstlisting}
+python scripts/annotate.py ./factures_autorisees --model none
+\end{lstlisting}
+Le serveur local écoute par défaut sur 8765. Les documents marqués comme terminés sont exportés en JSONL avec leur ensemble d'appartenance. Une préannotation par un modèle choisi est possible. Les corrections de l'outil d'annotation et les décisions du graphe suivent actuellement deux circuits distincts.
+\source{\code{veridoc/synth/}, \code{scripts/make_ocr_extract_data.py}, \code{veridoc/ocr/align.py}, \code{veridoc/annotate/store.py}.}
+
+\partie{Lecture des PDF, de Word et d'Excel}
+\titre{PDF numérique et PDF scanné}
+Le parseur commence par extraire les mots avec pdfplumber. Si aucune page ne contient de mot, le fichier passe à l'OCR. La ligne de commande accepte également \code{--ocr} pour imposer la lecture de toutes les pages. La présence de confiance OCR sur tous les mots non vides permet de distinguer un scan d'un PDF numérique.
+
+\note{Cas mixte.}{Dans un PDF contenant une page numérique et une page scannée, la première peut suffire à éviter la bascule globale vers l'OCR. Il faut mesurer la couverture page par page et traiter les pages vides avant d'automatiser ce type de dossier.}
+
+\titre{Word : reconstruire une géométrie}
+Le parseur DOCX travaille sur les paragraphes et les tableaux. Il estime la largeur utile, les marges et la position des blocs à partir de la première section. Il tient compte des sauts de page explicites, de l'en-tête et du pied de page selon les règles de son propre moteur. Cette estimation peut diverger du rendu Word pour les sections multiples, les objets flottants et certaines polices. L'option \code{--via-pdf} permet une comparaison avec le rendu de LibreOffice.
+
+\titre{Excel : conserver la cellule comme preuve}
+Une feuille visible devient une page. Le parseur reconstruit les coordonnées à partir des dimensions des lignes et des colonnes. Il ignore les zones masquées, tient compte des cellules fusionnées et conserve la référence de cellule. Il lit en priorité les résultats mis en cache dans le classeur. En leur absence, un évaluateur limité prend en charge des références et des expressions simples comme \code{SUM}, \code{ROUND} et \code{ABS}.
+
+Le fichier public \code{modele_et_exemple.xlsx} illustre une limite de cette approche. La feuille renseignée comporte des formules conditionnelles et des appels à \code{N}. Le numéro, la date et le client sont présents dans le texte extrait ; plusieurs totaux calculés manquent. La priorité est de vérifier la disponibilité des résultats des formules avant d'attribuer cet échec au modèle.
+
+\titre{Cas particulier : registre de factures}
+La ligne de commande recherche d'abord un tableau où chaque ligne correspond à une facture. Le module identifie l'en-tête, rapproche les titres de colonnes des champs et vérifie les types des cellules. La première feuille reconnue comme registre suit ce chemin spécialisé. Utiliser \code{--no-register} pour forcer le traitement comme facture unique. L'API courante emprunte le chemin de lecture ordinaire.
+\source{\code{veridoc/parsers/__init__.py}, \code{pdf_digital.py}, \code{docx.py}, \code{xlsx.py}, \code{office.py}, \code{veridoc/extraction/register.py}.}
+
+\partie{OCR : détection, reconnaissance et géométrie}
+\titre{Détecteur de segments}
+Le premier réseau est un U-Net compact de 1\,548\,785 paramètres. Il reçoit une page en niveaux de gris et produit une carte de présence de texte à demi-résolution. L'encodeur comporte les largeurs 16, 32, 64, 128 et 192. Les connexions entre encodeur et décodeur conservent les détails spatiaux. Le coût d'apprentissage combine entropie croisée binaire et perte de Dice :
+\[
+ \mathcal L_{\rm det}=\mathcal L_{\rm BCE}+\mathcal L_{\rm Dice}.
+\]
+À l'inférence, le seuil initial est de 0,5. Les régions sont converties en quadrilatères et réorientées. Le système élimine certains doublons imbriqués, estime les lignes et les ordonne de haut en bas puis de gauche à droite.
+
+\titre{Lecteur de caractères}
+Le CRNN comprend 4\,989\,033 paramètres. Les segments ont une hauteur de 32 pixels. La partie convolutive réduit la largeur d'un facteur quatre. Deux couches LSTM bidirectionnelles de taille cachée 256 exploitent le contexte. La tête de sortie distingue 169 classes, symbole vide CTC compris. L'apprentissage CTC additionne les probabilités des alignements compatibles avec la transcription cible :
+\[
+ \mathcal L_{\rm CTC}(x,y)=-\log\sum_{\pi:\mathcal B(\pi)=y}\prod_t p_t(\pi_t\mid x).
+\]
+L'opérateur $\mathcal B$ fusionne les répétitions consécutives puis retire les symboles vides. La position des réponses et les zones d'encre aident à délimiter les mots. Le traitement filtre notamment les traits de bordure reconnus comme caractères.
+
+\titre{Mesures enregistrées dans les poids OCR}
+\tableau{Yrr}{
+\textbf{Composant} & \textbf{Mesure 1} & \textbf{Mesure 2}\\\midrule
+Détecteur & Précision 95,30\,\% & Rappel 95,40\,\%\\
+Lecteur & CER 0,33\,\% & Exactitude 99,10\,\%\\
+}
+Le CER rapporte les substitutions, insertions et suppressions au nombre de caractères de référence. Ces mesures proviennent des artefacts de validation des composants. Une transcription correcte peut encore être classée dans le mauvais champ. L'alphabet actuel couvre surtout les caractères latins et les symboles courants des factures ; le texte arabe nécessiterait un travail distinct.
+
+Les entraînements v20 à v22 ajustent l'extracteur qui reçoit les mots OCR. Les deux réseaux de lecture des pixels restent ceux de \code{runs/ocr_det/} et \code{runs/ocr_rec/}.
+\source{\code{veridoc/ocr/models.py}, \code{charset.py}, \code{pipeline.py}, \code{train_det.py} et \code{train_rec.py}.}
+
+\partie{Tokenisation et Transformer spatial}
+\titre{Vocabulaire appris sur les documents}
+La segmentation BPE apprend des unités fréquentes à partir du corpus d'entraînement. La normalisation Unicode NFC préserve la casse et les accents. La ponctuation est isolée, chaque chiffre est traité individuellement et les sous-mots de continuation sont préfixés par \texttt{\#\#}. Cette décomposition aide à réutiliser les motifs numériques entre deux factures qui ont des montants différents.
+
+Le tokenizer sauvegardé correspond à un vocabulaire de 9\,430 entrées dans les poids inspectés. Le paramètre de 16\,000 du script de création est une cible de construction. Un modèle déjà entraîné doit conserver la même correspondance entre unités et identifiants.
+
+\titre{Encodage des pages}
+Chaque sous-mot hérite de la boîte du mot. Seul le premier sous-mot reçoit sa catégorie pour le calcul de perte ; les autres sont marqués \code{-100}. Les séquences comportent au plus 512 positions, dont deux réservées à \code{[CLS]} et \code{[SEP]}. Avec un chevauchement de 128, le déplacement usuel est de $510-128=382$ unités. Le remplissage est neutralisé par le masque d'attention.
+
+\titre{Représentation spatiale}
+Pour un token d'identifiant $t_i$, de position $i$ et de boîte $(x_0,y_0,x_1,y_1)$, le vecteur avant normalisation vaut :
+\begin{align*}
+ u_i={}&E_{\rm tok}(t_i)+E_{\rm pos}(i)+E_x(x_0)+E_y(y_0)\\
+       &+E_x(x_1)+E_y(y_1)+E_w(x_1-x_0)+E_h(y_1-y_0).
+\end{align*}
+Les deux abscisses partagent la table $E_x$ et les deux ordonnées la table $E_y$. La largeur et la hauteur ont leurs propres tables. Le réseau applique ensuite normalisation, abandon aléatoire et attention multi-tête.
+\tableau{Yl}{
+\textbf{Caractéristique} & \textbf{Valeur du modèle chargé}\\\midrule
+Dimension cachée / couches / têtes & 256 / 6 / 4\\
+Dimension interne du réseau dense & 1\,024, activation GELU\\
+Abandon aléatoire et normalisation & 0,1 ; pré-normalisation\\
+Sorties et paramètres & 37 classes ; 8\,328\,699 paramètres\\
+}
+La sortie est une distribution d'étiquettes à chaque position. Le réseau reçoit les mots et leurs coordonnées. La lecture des pixels relève du module OCR.
+\source{\code{veridoc/tokenizer/train.py}, \code{encode.py}, \code{veridoc/extraction/model.py} et configuration embarquée dans \code{runs/v20/pdf/best.pt}.}
+
+\partie{Préentraînement et apprentissage supervisé}
+\titre{Apprendre le contexte par masquage}
+Le préentraînement interne de type MLM sélectionne 15\,\% des tokens éligibles. Parmi eux, 80\,\% sont remplacés par \code{[MASK]}, 10\,\% par une unité aléatoire et 10\,\% sont conservés. Le réseau prédit l'identité originale à partir du texte et de la position. Les poids de sortie du vocabulaire sont partagés avec les plongements lexicaux. La configuration v7 prévoit 40 époques, des perturbations géométriques et une répétition de XFUND français.
+
+\titre{Apprendre les champs}
+L'entraînement supervisé minimise une entropie croisée pondérée sur les positions annotées. Dans les versions récentes, la classe \code{O} reçoit un poids de 0,5 et les autres classes un poids de 1. Le lissage de 0,1 distribue une partie de la masse sur toutes les classes. Pour $K=37$, la cible lissée s'écrit :
+\[
+ q_{ic}=(1-\varepsilon)\,\mathbf{1}_{c=y_i}+\varepsilon/K,\qquad \varepsilon=0{,}1.
+\]
+AdamW ajuste les poids. Le taux d'apprentissage monte progressivement sur les premiers 5\,\% des étapes puis décroît selon un cosinus jusqu'à 10\,\% du maximum. L'écrêtage à 1 limite la norme des gradients. L'accumulation de deux lots de 16 donne un lot effectif nominal de 32 fenêtres.
+
+\titre{Robustesse et sélection du meilleur état}
+\tableau{P{44mm}Y}{
+\textbf{Mécanisme} & \textbf{Effet recherché}\\\midrule
+Échelle de 0,9 à 1,1 & Réduire la dépendance à une dimension fixe de page.\\
+Décalage jusqu'à 60 unités & Simuler d'autres marges sur la grille de 0 à 1\,000.\\
+Perturbation locale de 4 unités & Représenter l'imprécision des boîtes de mots.\\
+Bruit de tokens de 3\,\% & Éviter une dépendance excessive à certains mots.\\
+Sélection par F1 & Sauvegarder le meilleur état de validation sur les catégories de facture.\\
+}
+Le modèle historique est initialisé et préentraîné dans le projet. Les versions spécialisées reprennent ensuite les poids internes, tête de classification comprise. Une v20 entraînée pendant deux époques bénéficie donc également des apprentissages de ses versions parentes.
+\source{\code{configs/pretrain_v7.yaml}, \code{configs/extract_v19.yaml}, \code{veridoc/extraction/pretrain.py}, \code{data.py} et \code{train.py}.}
+
+\partie{Historique des versions et filiation des poids}
+\titre{Évolution fonctionnelle}
+\tableau{P{27mm}Y}{
+\textbf{Période} & \textbf{Évolution principale}\\\midrule
+v1 à v3 & Installation, format des pages, corpus, génération de factures françaises, visualisation et corrections d'annotation.\\
+v4 à v7 & Tokenizer BPE, Transformer spatial, préentraînement masqué, comparaison avec la variante texte seul et meilleure représentation de XFUND en validation.\\
+v8 à v10.3 & Inférence sur fichiers, premières lectures Office, scénarios français et marocains, regroupement des champs, contrôle des fuites de l'examen et diversification des gabarits.\\
+v11 à v13.1 & Classeurs complexes, registres Excel, factures Word, examens dédiés et regroupement des milliers coupés en plusieurs mots.\\
+v14 à v15.3 & OCR, angles des photographies, polices, limites des mots, traits de tableaux et quantités calculées.\\
+v16 à v16.2 & Entraînement sur des sorties OCR, intégration de FacturesOCR et correction des transferts d'étiquettes.\\
+v17 à v19 & Vendeurs sans titre, dates rédigées, positions inversées des parties. La v19 reprend la v17 avec des variantes moins fréquentes.\\
+v20 à v22 & Spécialisation par format, nouvelles familles de positions, interpolation et renforcement d'exemples difficiles.\\
+}
+\titre{Chemin de reprise vérifié}
+Les noms de versions ne suffisent pas à déterminer les poids parents. La lecture de \code{init_from} dans les configurations enregistrées donne la filiation suivante pour la branche active :
+\begin{lstlisting}
+pretrain_v7 -> v10_3 -> v11 -> v11_1 -> v13 -> v16_2 -> v17
+v17 -> v18                       (branche d'essai)
+v17 -> v19 -> v20/{pdf,ocr,word,excel}
+v20/format -> v21/format
+v20/format + v21/format -> v21_mix/format
+v20/format -> v22/format
+\end{lstlisting}
+Les anciennes versions v17 et v19 ont été conservées. Leurs empreintes SHA-256 sont données en annexe. La v18, la v21 et la v22 peuvent servir de points de comparaison. L'API utilise le chemin automatique décrit à la section suivante.
+\source{\code{CHANGELOG.md} jusqu'à v18, \code{runs/*/config.yaml}, \code{scripts/train_specialists.py}, \code{scripts/train_v21.py}, \code{scripts/blend_v21.py}, \code{scripts/train_v22.py}.}
+
+\partie{Spécialistes, routage et seconde lecture}
+\titre{Sélection après lecture}
+\tableau{P{41mm}Yl}{
+\textbf{Type détecté} & \textbf{Poids principaux} & \textbf{Second avis}\\\midrule
+PDF numérique & \code{runs/v20/pdf/best.pt} & v21 Mix PDF\\
+Image ou scan PDF & \code{runs/v20/ocr/best.pt} & v21 Mix OCR\\
+Word natif & \code{runs/v20/word/best.pt} & Aucun\\
+Excel natif & \code{runs/v20/excel/best.pt} & Aucun\\
+Office via LibreOffice & \code{runs/v20/pdf/best.pt} & v21 Mix PDF\\
+}
+En sélection automatique, l'absence du fichier du spécialiste fait choisir \code{runs/extract_v19/best.pt}. Ce repli ne couvre pas toute erreur de chargement. Une version imposée par chemin ou le choix explicite \code{v19} désactive la seconde lecture. Le modèle auxiliaire requiert ses poids et son fichier de calibration.
+
+\titre{Quand consulter un deuxième modèle ?}
+La fonction \code{second_opinion} regroupe les candidats par page et par champ. Elle considère uniquement le numéro, la date d'émission, l'échéance et les noms des deux parties.
+
+\begin{enumerate}
+\item Repérer les valeurs concurrentes ou invalides. Un numéro qui se lit comme une date est suspect. Une émission postérieure à l'échéance rend les deux dates incertaines.
+\item Retenir les pages comportant au moins deux champs incertains et des libellés identifiant vendeur et acheteur dans la partie supérieure, jusqu'à la coordonnée verticale 430.
+\item Si une page est admissible, interroger le second extracteur. Une substitution exige une seule valeur valide distincte pour le champ. Parmi les occurrences identiques, retenir la plus confiante.
+\item Si les mots de remplacement recouvrent un champ conservé ou un autre remplacement, annuler les substitutions de cette page. Marquer toute substitution retenue pour relecture.
+\end{enumerate}
+
+Le second réseau n'intervient ni sur les montants ni sur les lignes d'articles. Un champ totalement absent ne forme pas de groupe candidat. Les règles de libellés peuvent néanmoins reconstruire certaines valeurs ensuite.
+
+\note{Coût opérationnel.}{Les modèles auxiliaires sont chargés à la demande et conservés dans un cache de deux entrées. La première demande admissible peut donc être plus lente. Aucune mesure de latence en charge ne figure dans les résultats disponibles.}
+\source{\code{veridoc/extraction/routing.py}, \code{second_opinion.py}, \code{veridoc/agents/extractor.py}.}
+
+\partie{Inférence, normalisation et résolution}
+\titre{Des scores aux mots}
+Le modèle produit un vecteur de scores par token. Après ajustement de température et masquage éventuel des classes génériques, le système retient la classe de probabilité maximale. Il prend la première occurrence d'un mot dans chaque fenêtre, puis la prédiction la plus confiante parmi les fenêtres qui se recouvrent. Si une fenêtre démarre au milieu d'un mot, sa première occurrence peut être un sous-mot de continuation.
+
+Les séquences BIO sont converties en groupes de mots. Un champ reçoit la plus faible confiance de ses mots. Pour un groupe $S$ de mots, avec $p_i$ la probabilité retenue :
+\[
+ C(S)=\min_{i\in S}p_i,\qquad
+ B(S)=\bigl(\min x_0,\min y_0,\max x_1,\max y_1\bigr)_{i\in S}.
+\]
+Cette convention expose les mots fragiles. Elle peut aussi diminuer le score d'une longue adresse. Elle ne fournit pas directement la probabilité que la valeur comptable entière soit exacte.
+
+\titre{Rassembler et interpréter}
+\tableau{P{40mm}Y}{
+\textbf{Situation} & \textbf{Traitement appliqué}\\\midrule
+Milliers séparés & Les fragments proches d'un même nombre reprennent l'étiquette de montant la plus confiante du groupe.\\
+Date française & « 24 avril 2023 » devient \code{2023-04-24}. Une date impossible donne une valeur nulle, qui déclenche un contrôle.\\
+Montant localisé & Les séparateurs, espaces et certaines devises sont traités avant quantification décimale à deux chiffres.\\
+Description sur deux lignes & La fusion exige une proximité verticale et une colonne compatible. Un prix ou une quantité peut signaler le début d'un autre article.\\
+TVA répétée & Une valeur normalisable associée à un libellé de total est favorisée avant la comparaison de confiance.\\
+}
+\titre{Arbitrer sans inventer une preuve}
+Une seule valeur est retenue par champ simple et par page. Les champs d'article restent répétables. Les dates de livraison, de commande ou de prestation sont écartées de certains arbitrages. Pour réattribuer les noms des parties, les règles exigent un candidat unique sous chacun des deux rôles. Les valeurs reconstruites à partir de mots localisés portent le motif « libellé » et une confiance technique de zéro, car le classifieur n'a pas produit ce score.
+
+La commande d'extraction regroupe aussi les articles autour de chaque prix de ligne. Une quantité manquante peut être calculée par division du montant par le prix unitaire si le résultat est entier à la tolérance prévue. Elle est alors marquée « calculée ».
+\source{\code{veridoc/extraction/infer.py}, \code{normalize.py}, \code{assemble.py}, \code{resolve.py}.}
+
+\partie{Calibration des scores de confiance}
+\titre{Principe et protocole}
+Pour des scores bruts $z$ et une température positive $T$, le système calcule :
+\[
+ p_k(T)=\frac{\exp(z_k/T)}{\sum_j\exp(z_j/T)}.
+\]
+La classe maximale reste identique pour un même vecteur. La confiance change et peut influencer le choix entre plusieurs fenêtres. Le script optimise le logarithme de $T$ par L-BFGS sur l'entropie croisée. Les bornes sont 0,05 et 20. Des températures distinctes sont estimées pour le domaine synthétique et le domaine dit réel, représenté ici par les formulaires XFUND français.
+
+L'erreur de calibration attendue (ECE) regroupe les prédictions en 15 intervalles de confiance. Si $B_m$ est un intervalle et $N$ le nombre de prédictions étudiées :
+\[
+ \mathrm{ECE}=\sum_{m=1}^{15}\frac{|B_m|}{N}
+ \left|\operatorname{exactitude}(B_m)-\operatorname{confiance}(B_m)\right|.
+\]
+Une valeur faible indique une meilleure concordance moyenne. Le score est calculé au niveau des positions annotées. Il ne couvre pas toutes les décisions du traitement final.
+
+\titre{Résultats sur XFUND français}
+Pour chaque spécialiste v20, cette évaluation porte sur les mêmes 24 documents et 6\,113 tokens. Les colonnes donnent l'ECE avant calibration, puis avec la température propre au domaine.
+\tableau{Yrrr}{
+\textbf{Spécialiste} & \textbf{T réelle} & \textbf{ECE avant} & \textbf{ECE après}\\\midrule
+PDF & 0,9293 & 0,1367 & 0,1425\\
+OCR & 1,0962 & 0,1498 & 0,0863\\
+Excel & 1,0584 & 0,1241 & 0,0825\\
+Word & 1,0769 & 0,1374 & 0,0838\\
+}
+La calibration améliore trois lignes sur quatre. Le PDF se dégrade légèrement sur ce sous-ensemble. Sur la v19, l'ECE globale passe de 0,1078 à 0,0171 sur 417 documents, dont 393 synthétiques. Ce résultat agrégé masque des différences de domaine.
+
+\note{Précaution expérimentale.}{Le calibrage prélève jusqu'à 150 documents par fichier synthétique de test et partitionne les identifiants en deux groupes disjoints. Les documents utilisés pour estimer $T$ ne constituent plus un test indépendant. Les exemples FacturesOCR d'entraînement ne servent qu'au diagnostic de cette étape.}
+\source{\code{scripts/calibrate.py}, \code{veridoc/calibration/}, \code{runs/v20/*/calibration.json}.}
+
+\partie{Vérification métier et validation humaine}
+\titre{Décision déterministe}
+Chaque contrôle produit un nom de règle, un état et un détail. Le verdict \code{accept} exige que tous les contrôles exécutés soient \code{ok}. Un avertissement \code{warn} ou un échec \code{fail} entraîne \code{review}. Le seuil de confiance par défaut est 0,50.
+
+\tableau{P{37mm}Y}{
+\textbf{Contrôle} & \textbf{Condition et conséquence}\\\midrule
+Présence & Nom du vendeur, date d'émission et total TTC obligatoires. Une absence constitue un échec.\\
+Interprétation & Une valeur nulle ou une confiance inférieure au seuil entraîne un avertissement.\\
+Arbitrage & Une correction par libellé, une seconde lecture retenue ou des valeurs concurrentes exigent confirmation.\\
+Égalité comptable & L'écart absolu entre HT plus TVA et TTC ne doit pas dépasser 0,02 unité monétaire. Un montant manquant produit un avertissement.\\
+Somme des articles & Si les prix de lignes et le HT existent, leur écart est contrôlé avec la même tolérance.\\
+Chronologie & La date de facture ne doit pas être future. Une échéance future est normale ; une échéance antérieure à l'émission est rejetée.\\
+Signes & Les montants négatifs sont signalés. Les avoirs nécessitent donc une interprétation métier spécifique.\\
+}
+\titre{Exemple de contrôle}
+Pour la facture fictive \code{FAC-2026-0342}, les bases imposables sont 2\,210,00 à 20\,\% et 130,00 à 5,5\,\%. Leurs taxes sont 442,00 et 7,15. Le contrôle agrégé donne :
+\[
+ |2\,340{,}00+449{,}15-2\,789{,}15|=0{,}00.
+\]
+Le choix erroné de 442,00 comme TVA totale aurait laissé un écart de 7,15. Le calcul détaillé explique l'exemple ; le vérificateur actuel contrôle l'égalité agrégée, sans reconstruire toutes les bases fiscales.
+
+\titre{Reprise d'une décision}
+Dans LangGraph, le nœud de relecture suspend l'exécution avec les champs et les contrôles. Une commande de reprise enregistre la décision dans l'état du fil. Par défaut, la sauvegarde est en mémoire. La reprise ne réentraîne aucun modèle et ne remplace pas automatiquement les champs ni le verdict initial. Un journal durable des corrections reste à concevoir.
+\source{\code{veridoc/agents/verifier.py}, \code{graph.py}, \code{state.py}, \code{tests/test_agents.py}.}
+
+\partie{API, intégration et exploitation}
+\titre{Contrat HTTP}
+\tableau{P{46mm}Y}{
+\textbf{Point d'entrée} & \textbf{Comportement}\\\midrule
+\code{GET /api/health} & Donne le mode, les routes disponibles, l'état du cache et la présence des fichiers principaux. Ne garantit pas que toute inférence OCR réussira.\\
+\code{POST /api/extract} & Reçoit le nom dans le paramètre \code{filename}, le mode dans \code{model} et les octets du fichier dans le corps. Modes publics : \code{auto} ou \code{v19}.\\
+}
+\begin{lstlisting}
+curl -s http://127.0.0.1:8000/api/health
+curl -s -X POST --data-binary @facture.pdf \
+  -H "Content-Type: application/octet-stream" \
+  "http://127.0.0.1:8000/api/extract?filename=facture.pdf&model=auto"
+\end{lstlisting}
+Exemple de structure JSON abrégée et illustrative. Les coordonnées et le score ci-dessous servent uniquement à expliquer le contrat.
+\begin{lstlisting}
+{
+  "filename": "facture.pdf", "kind": "pdf-digital",
+  "model": "v20 ... PDF", "secondary_model": null,
+  "verdict": "review",
+  "checks": [{"rule": "arbitrage", "status": "warn"}],
+  "fields": [{
+    "name": "TOTAL", "text": "2 789,15", "value": "2789.15",
+    "confidence": 0.94, "page": 1, "bbox": [829,645,896,657],
+    "word_ids": [143,144], "cells": null,
+    "review_reason": "valeurs concurrentes"
+  }]
+}
+\end{lstlisting}
+\titre{Cycle de vie d'un fichier}
+L'API refuse les extensions non prévues et les fichiers vides (400), ainsi que les corps dépassant $25\times1024^2$ octets (413). Un mode invalide est rejeté par la validation FastAPI (422). Un modèle principal introuvable entraîne une réponse 503. Le fichier temporaire porte un identifiant aléatoire ; il est supprimé dans le bloc de nettoyage après le traitement.
+
+Le chargement des extracteurs est différé. Un verrou sérialise la partie extraction dans un processus. La lecture préalable du fichier, dont l'OCR, se situe en dehors de ce verrou. Le champ \code{secondary_model} indique qu'une proposition auxiliaire subsiste avec son motif dans le résultat. La variable \code{VERIDOC_MODEL} permet d'imposer un modèle côté serveur.
+
+L'interface React transmet le fichier, affiche les valeurs et les motifs de vérification. Le service actuel ne maintient pas d'historique en base de données.
+\source{\code{veridoc/api/main.py}, \code{ui/src/App.jsx}, \code{veridoc/extraction/routing.py}.}
+
+\partie{Campagnes d'entraînement v19 à v22}
+\titre{Du modèle général aux spécialistes}
+La v19 reprend la v17 à un taux maximal de $5\times10^{-5}$. Elle atteint un F1 de validation de 0,9980 sur les catégories de facture. Pour la v20, les quatre entraînements repartent de cette même v19. Ils conservent la tête de classification, utilisent deux époques et un taux maximal de $2\times10^{-5}$.
+\tableau{Yrrr}{
+\textbf{Spécialiste v20} & \textbf{Train effectif} & \textbf{Validation} & \textbf{Fenêtres train}\\\midrule
+PDF & 18\,200 & 800 & 27\,785\\
+Excel & 7\,231 & 800 & 10\,726\\
+Word & 5\,760 & 718 & 7\,385\\
+OCR & 2\,886 & 354 & 4\,057\\
+}
+Dans le spécialiste OCR, 2\,183 documents proviennent de la synthèse OCR et 703 de FacturesOCR. Ces chiffres décrivent les exemples soumis à l'entraînement après séparation. Une facture multipage peut produire de nombreuses fenêtres.
+
+\titre{v21 : augmenter la diversité}
+Chaque spécialiste reprend son parent v20 et mélange un échantillon des anciennes sources avec 2\,400 documents répartis sur 300 gabarits supplémentaires. Parmi eux, 2\,184 servent à l'apprentissage et 216 à la validation. Le taux maximal est de $3\times10^{-5}$ pendant deux époques. Les effectifs d'entraînement atteignent 6\,509 pour PDF, 4\,300 pour Excel, 4\,327 pour Word et 5\,035 pour OCR.
+
+\titre{v21 Mix : interpoler les paramètres}
+L'architecture, les catégories et la référence du tokenizer sont vérifiées. Pour chaque tenseur compatible, le script calcule $\theta_{\rm mix}=0{,}5\theta_{20}+0{,}5\theta_{21}$ puis réajuste la calibration. Il s'agit d'un jeu autonome de poids. La seconde lecture conditionnelle utilise ce jeu en complément de la v20.
+
+\titre{v22 : renforcer les cas difficiles}
+Le script repart de la v20 avec $10^{-5}$ pendant deux époques. Il recherche dans la partie apprentissage les documents ayant de une à dix erreurs sur les identités, les adresses, les dates ou le numéro. Il limite les répétitions à 10\,\% de la base. Quatre documents PDF, quatre Excel, aucun Word et 130 OCR sont répétés. Les nouvelles variantes ajoutées avant partition sont respectivement 900, 720, 720 et 648.
+
+Le faible nombre de cas difficiles sur Word et Excel suggère que les générateurs habituels couvrent insuffisamment les erreurs observées sur des mises en page extérieures.
+\source{\code{scripts/train_specialists.py}, \code{train_v21.py}, \code{blend_v21.py}, \code{train_v22.py} et journaux sous \code{runs/}.}
+
+\partie{Protocole expérimental et métriques}
+\titre{Quatre questions de mesure}
+\tableau{P{37mm}Y}{
+\textbf{Épreuve} & \textbf{Unité de mesure et portée}\\\midrule
+Validation interne & Un champ est juste si son type et les limites exactes de sa séquence de mots coïncident. Le F1 de facture exclut les catégories génériques.\\
+Examens historiques & Par page, comparer les ensembles de couples (type, texte) après fusion. Une occurrence identique répétée peut disparaître dans l'ensemble. Les valeurs supplémentaires sont comptées séparément.\\
+Lot public & Comparer la première valeur normalisée de chaque type évalué à la référence attendue. Les candidats excédentaires sont comptés à part.\\
+FacturesOCR & Sur 100 images, sélectionner les champs simples par confiance et vérifier les lignes d'articles. Le score agrège valeurs et lignes attendues.\\
+}
+\titre{Précision, rappel et F1}
+Avec $VP$ champs corrects, $FP$ prédictions supplémentaires et $FN$ champs manquants :
+\[
+ P=\frac{VP}{VP+FP},\qquad R=\frac{VP}{VP+FN},\qquad
+ F_1=\frac{2VP}{2VP+FP+FN}.
+\]
+Sur l'examen PDF v20, 121 champs justes sur 126 attendus et 11 supplémentaires donnent 5 omissions. Le rappel est $121/126=96{,}03\,\%$, la précision $121/132=91{,}67\,\%$ et le F1 $242/258=93{,}80\,\%$. Ces trois nombres caractérisent la même expérience.
+
+\titre{Constitution du lot public}
+Le dossier contient dix PDF fictifs, dix PNG produits à 144 ppp à partir de ces PDF, un classeur anglais comprenant un exemple et une feuille vierge, et un modèle Word vide. Les cinq premiers PDF correspondent à la même facture sous différents profils Factur-X. Le calcul retient un seul de ces cinq fichiers, puis l'avoir, l'acompte, l'autoliquidation, la franchise et le spécimen Lintvoice.
+
+Les huit types évalués sont numéro, émission, échéance, vendeur, client, HT, TVA et TTC. L'avoir ne comporte pas d'échéance : $6\times8-1=47$ valeurs attendues par modalité. Les PNG permettent d'isoler l'effet de la lecture des pixels sur le même contenu.
+
+\note{Règle de lecture.}{Un score de 47/47 ne couvre ni les adresses ni les articles ni la validité juridique du document. Les six cas et leurs images ne représentent pas douze factures indépendantes.}
+\source{\code{veridoc/extraction/metrics.py}, \code{scripts/compare_v21.py}, \code{scripts/eval_facturesocr.py}, fichier \code{LISEZ_MOI.txt} du lot.}
+
+\partie{Résultats comparés des modèles}
+\titre{Validation interne : F1 des champs de facture}
+\tableau{Yrrr}{
+\textbf{Spécialiste} & \textbf{v20} & \textbf{v21} & \textbf{v22}\\\midrule
+PDF & 99,83\,\% & 99,49\,\% & 99,19\,\%\\
+OCR & 99,19\,\% & 98,71\,\% & 98,15\,\%\\
+Word & 100,00\,\% & 98,53\,\% & 98,88\,\%\\
+Excel & 99,98\,\% & 98,88\,\% & 99,06\,\%\\
+}
+La composition de la validation change selon la campagne. Les différences de ce tableau ne mesurent pas à elles seules l'effet d'un changement de poids. Pour choisir une version, on compare les modèles sur les mêmes exemples ci-dessous.
+
+\titre{Examens historiques : champs retrouvés avant résolution}
+\tableau{Yrrrr}{
+\textbf{Épreuve} & \textbf{v20} & \textbf{v21} & \textbf{v21 Mix} & \textbf{v22}\\\midrule
+PDF, 126 attendus & \textbf{121} & 112 & 113 & 113\\
+Word, 78 attendus & \textbf{74} & 71 & 73 & 72\\
+Excel, 105 attendus & \textbf{99} & 96 & 96 & 94\\
+FacturesOCR, 100 images & 93,1\,\% & 93,1\,\% & \textbf{93,5\,\%} & 93,4\,\%\\
+}
+Les trois premières lignes utilisent les annotations du projet : cinq pages PDF retenues, quatre factures Word et quatre classeurs Excel. La quatrième ligne a son propre protocole. Une différence de 0,4 point sur FacturesOCR demande confirmation sur d'autres fournisseurs avant d'en déduire un avantage durable.
+
+\titre{Lot public : première valeur exacte sur 47}
+\tableau{Yrrrr}{
+\textbf{Version} & \textbf{PDF} & \textbf{En trop} & \textbf{Image} & \textbf{En trop}\\\midrule
+v20 & 30 & 30 & 34 & 30\\
+v21 & 39 & 8 & \textbf{43} & 12\\
+v21 Mix & \textbf{45} & 16 & 41 & 25\\
+v22 & 38 & 18 & 42 & 23\\
+v20 et avis conditionnel & 37 & 24 & 37 & 27\\
+}
+Les résultats incluent déjà la normalisation et la fusion des fragments. Ils précèdent la résolution par libellés. La colonne « en trop » dénombre les propositions au-delà du nombre de valeurs attendu, y compris des doublons identiques. La v21 Mix retrouve plus souvent la bonne première valeur en PDF, alors que la v21 produit moins de candidats excédentaires.
+\source{\code{runs/v21/comparison.json}, \code{runs/v22/raw.json}, \code{runs/v22/dual.json}, \code{runs/v22/facturesocr.txt}, journaux de comparaison et \code{final_metrics.json}.}
+
+\partie{Apport des règles et erreurs résiduelles}
+\titre{Du modèle à la sortie de l'API}
+Les barres représentent le nombre de valeurs exactes sur les 47 attendues. Chaque millimètre de barre correspond à une valeur. Le traitement final applique la résolution après la seconde lecture éventuelle.
+\tableau{Ylr}{
+\textbf{Étape} & \textbf{Valeurs exactes} & \textbf{Sur 47}\\\midrule
+PDF : v20 & \barre{30} & 30\\
+PDF : avec second avis & \barre{37} & 37\\
+PDF : traitement final & \barre{47} & 47\\\midrule
+Image : v20 & \barre{34} & 34\\
+Image : avec second avis & \barre{37} & 37\\
+Image : traitement final & \barre{46} & 46\\
+}
+La v20 avec les règles seules donne également 47/47 et 46/47. L'amélioration directement attribuable au second avis se situe ici avant les règles. Sur les 100 images FacturesOCR, la comparaison des sorties finales avec et sans second avis n'a révélé aucun changement.
+
+\titre{Étude de cas : une facture à deux colonnes}
+\tableau{P{28mm}Y Y}{
+\textbf{Champ} & \textbf{Première proposition v20 PDF} & \textbf{Après résolution}\\\midrule
+Numéro & 10/06/2026 & FAC-2026-0342\\
+Émission & 10/07/2026 & 10/06/2026\\
+Échéance & 10/06/2026 & 10/07/2026\\
+Fournisseur & Dupont Services & Dupont Services SARL\\
+Client & SARL & Martin Industries SAS\\
+TTC & 2\,789,15 & 2\,789,15\\
+}
+Le lecteur avait conservé les mots nécessaires. La position des libellés « VENDEUR » et « ACHETEUR » a permis de reconstituer les deux noms. Dans l'image de la facture en franchise, le lecteur transcrit « Claire Petit El » avec un L minuscule au lieu de « Claire Petit EI » avec un I majuscule. Une règle de position ne peut pas résoudre cette ambiguïté de caractère de façon sûre.
+
+\titre{Pourquoi les 22 fichiers restent à relire}
+Six PDF et cinq PNG ont conservé au moins une substitution du second modèle. Les contrôles examinent aussi les valeurs non évaluées dans les 47 références, les corrections et les scores faibles. Les 22 verdicts de relecture montrent qu'une bonne couverture des champs principaux peut coexister avec une charge de vérification élevée.
+\source{\code{runs/v22/active.json}, \code{runs/v22/resolved.json}, \code{runs/v21/public_resolved.json}.}
+
+\partie{Robustesse, limites et décision de déploiement}
+\titre{Sensibilité à la qualité d'image}
+Le même examen de 126 champs est rendu en image propre, en scan perturbé et en photo simulée. Le protocole conserve les mêmes contenus de référence. Les résultats sont des comptes de champs exacts, avant résolution par libellés.
+\tableau{Yrrrr}{
+\textbf{Lecture OCR} & \textbf{v20} & \textbf{v21} & \textbf{v21 Mix} & \textbf{v22}\\\midrule
+Propre & 107 & 105 & 106 & 108\\
+Scan & 115 & 110 & 114 & 113\\
+Photo & 103 & 96 & 100 & 97\\
+}
+Le scan simulé obtient ici un meilleur score que l'image propre. Les rendus diffèrent en résolution et en transformation ; ces cinq pages ne permettent pas de conclure que dégrader une image améliore l'OCR. La v22 gagne un champ sur le rendu propre mais en perd six en photo face à la v20.
+
+\titre{Contrôle sur 500 documents synthétiques}
+Cent documents par source ont été prélevés après les 150 premiers de chaque fichier synthétique de test, pour les tenir à l'écart du prélèvement habituel de calibration. Le F1 ci-dessous compare les couples type et texte par page après regroupement.
+\tableau{Yrrr}{
+\textbf{Source} & \textbf{v20} & \textbf{Avis conditionnel} & \textbf{v22}\\\midrule
+PDF professionnel & 0,9976 & 0,9976 & 0,9978\\
+PDF français simple & 1,0000 & 1,0000 & 1,0000\\
+Sortie OCR & 0,9779 & 0,9779 & 0,9773\\
+Excel & 0,9991 & 0,9991 & 0,9988\\
+Word & 1,0000 & 1,0000 & 1,0000\\
+}
+\titre{Interprétation}
+Les performances synthétiques élevées coexistent avec des pertes sur les documents externes. Les générateurs partagent des conventions de contenu et de typographie. Le test public a orienté les règles et la création des variantes. Plusieurs gabarits de FacturesOCR ont également influencé les choix historiques. Tous ces résultats sont utiles à la régression ; aucun ne remplace un lot indépendant gelé avant développement.
+
+Les règles elles-mêmes ont un coût. Avec la v20, la résolution fait passer l'examen PDF de 121 à 118 champs retrouvés, tout en réduisant les propositions supplémentaires de 11 à 7. Le F1 passe de 0,9380 à 0,9402. La priorité métier doit préciser le coût d'une omission par rapport à une fausse proposition.
+\source{\code{runs/v22/heldout.json}, \code{runs/v22/raw.json}, \code{runs/v22/resolved.json} et comparaisons sur \code{runs/v21/ocr_eval.jsonl}.}
+
+\partie{Qualité logicielle, sécurité et exploitation}
+\titre{Résultats des vérifications}
+La dernière suite locale a exécuté 104 tests avec succès. Un avertissement concerne l'appel déprécié à \code{alignment.copy} dans un test Excel. Un test de calibration avait échoué lors d'une campagne antérieure avant de réussir isolément et lors des exécutions suivantes. Conserver ce point sous surveillance. Les contrôles Ruff ciblés ont réussi et la compilation Vite a abouti.
+
+Les tests couvrent notamment le schéma, les convertisseurs, les générateurs, les parseurs, le tokenizer, les tenseurs, l'assemblage, l'OCR, la calibration, le routage et le graphe de validation. Un test unitaire de routage peut utiliser des fichiers de poids factices. Le test HTTP avec les vrais modèles et les contrôles sur documents complètent donc la suite.
+\begin{lstlisting}
+python -B -m pytest -q -p no:cacheprovider
+ruff check --no-cache veridoc/extraction/routing.py tests/test_routing.py
+git diff --check
+\end{lstlisting}
+Le workflow GitHub Actions déclaré installe le groupe \code{dev}. Certains tests mobilisent également PyTorch, les parseurs et les dépendances applicatives. Il convient de tester une installation vierge dans la CI avant de considérer les résultats locaux comme reproductibles sur un agent distant.
+
+\titre{Risques à traiter avant exposition}
+\tableau{P{35mm}Y}{
+\textbf{Risque} & \textbf{Mesure recommandée}\\\midrule
+Factures privées & Authentifier les demandes, séparer les organisations, minimiser les journaux et définir un délai de suppression pour les documents et les exports.\\
+Fichiers coûteux & Limiter la requête à l'entrée du serveur, le nombre de pages, les pixels, le temps CPU et les ressources de conversion. Le contrôle actuel de taille intervient après lecture du corps.\\
+Poids de modèles & Accepter uniquement des artefacts de provenance vérifiée. Conserver leurs empreintes et restreindre les droits d'écriture sur les répertoires de poids.\\
+Concurrence & Mesurer la mémoire GPU et les temps de réponse à froid et à chaud. Prévoir une file bornée et des processus de traitement adaptés à la mémoire disponible.\\
+Traçabilité & Conserver la version effective, les règles déclenchées et les décisions humaines avec des droits d'accès adaptés.\\
+}
+L'application locale reste un prototype. L'authentification, la persistance transactionnelle des décisions, les garanties de disponibilité et l'évaluation réglementaire doivent être traitées avant un usage comptable autonome.
+\source{\code{tests/}, \code{.github/workflows/ci.yml}, \code{veridoc/api/main.py}, \code{docker-compose.yml}.}
+
+\partie{Plan d'amélioration et conclusion}
+\titre{Priorité 1 : constituer un test indépendant}
+Un premier objectif raisonnable est de réunir 40 factures autorisées : dix PDF numériques, dix classeurs, dix fichiers Word et dix photos ou scans originaux. Chaque document doit correspondre à une opération différente. Conserver une version image d'un PDF est utile pour isoler l'effet de l'OCR, à condition de rattacher les deux fichiers à la même opération.
+
+Attribuer à chaque document un identifiant pseudonyme, un fournisseur, une famille de mise en page, une langue et un format. Séparer les fournisseurs entre entraînement et test. Faire annoter les valeurs et leurs zones par une personne, puis contrôler les cas ambigus par une seconde lecture. Geler le test avant le prochain cycle. Pour des conclusions plus solides, étendre ensuite le corpus à plusieurs centaines de documents.
+
+\titre{Priorité 2 : analyser les erreurs par origine}
+\tableau{P{37mm}Y}{
+\textbf{Symptôme} & \textbf{Expérience à réaliser}\\\midrule
+Total absent en Excel & Comparer les valeurs en cache, les formules et le texte livré à l'extracteur. Mesurer à part les fonctions non prises en charge.\\
+Nom ou adresse tronqué & Vérifier la transcription, les boîtes, la séparation entre colonnes et les limites BIO avant tout nouvel entraînement.\\
+Dates inversées & Annoter le rôle de chaque date, notamment commande, livraison, prestation et échéance. Mesurer les confusions par paire.\\
+Facture rejetée malgré un TTC correct & Comptabiliser les motifs de relecture, examiner les autres champs et les lignes, puis mesurer la charge humaine réelle.\\
+}
+\titre{Priorité 3 : définir un seuil de mise en service}
+Pour chaque format, publier précision, rappel, F1, taux de factures entièrement correctes, taux de relecture, erreurs parmi les acceptations et latences médiane et au 95\textsuperscript{e} percentile. Comparer les variantes sur les mêmes factures ; estimer l'incertitude en rééchantillonnant les fournisseurs. Définir les seuils avec les responsables métier avant l'examen final.
+
+\note{Conclusion.}{Le système actuel s'appuie sur la v20 et sollicite la v21 Mix pour certains en-têtes ambigus. Les essais justifient de conserver les versions antérieures et les candidats expérimentaux. Le prochain gain à démontrer concerne la fiabilité sur des fournisseurs inédits et la réduction des relectures sans hausse des erreurs acceptées.}
+
+\appendix
+\partie{Guide de reproduction des expériences}
+Les commandes ci-dessous partent de la racine du dépôt, dans l'environnement Python actif. Utiliser une copie isolée pour générer des données ou entraîner des modèles. Certains scripts réécrivent des fichiers dans \code{data/} et \code{runs/}. Une exécution sur un dossier existant peut être refusée ou remplacer des artefacts.
+
+\titre{A. Préparer les données et les modèles initiaux}
+\begin{lstlisting}
+python scripts/download_data.py --only xfund-fr
+python scripts/generate_invoices.py --kind fr --n 5000 --no-pdf
+python scripts/generate_invoices.py --kind pro --n 20000 --no-pdf
+python scripts/generate_invoices.py --kind docx --n 8000 --no-pdf
+python scripts/generate_invoices.py --kind xlsx --n 10000 --no-pdf
+python scripts/train_tokenizer.py
+python -m veridoc.extraction.pretrain --config configs/pretrain_v7.yaml
+\end{lstlisting}
+Ces commandes décrivent le flux de préparation. Les tailles indiquent des volumes demandés avant répartition. Une reconstruction du tokenizer avec un corpus différent ne garantit pas la correspondance avec les poids historiques. Pour les réutiliser, restaurer le fichier \code{runs/tokenizer/tokenizer.json} d'origine.
+
+\titre{B. Construire la branche OCR}
+\begin{lstlisting}
+python scripts/make_ocr_data.py --n 4000 --workers 4
+python scripts/make_ocr_lines.py --n 400000 --workers 4
+python -m veridoc.ocr.train_det --epochs 20
+python -m veridoc.ocr.train_rec --epochs 12
+python scripts/make_ocr_extract_data.py --n 3000 --workers 4
+\end{lstlisting}
+Les nombres d'époques OCR sont les paramètres par défaut des scripts, fournis comme exemple. Le jeu externe FacturesOCR requiert sa préparation dédiée. Vérifier l'accès aux sources, les droits et les fichiers d'entraînement avant de commencer.
+
+\titre{C. Reprendre les modèles internes}
+\begin{lstlisting}
+# Necessite la v17, ses donnees et le tokenizer correspondant.
+python -m veridoc.extraction.train --config configs/extract_v19.yaml
+python scripts/calibrate.py --model runs/extract_v19/best.pt
+# Necessite les sources de chaque specialiste.
+python scripts/train_specialists.py
+python scripts/train_v21.py
+python scripts/blend_v21.py
+python scripts/train_v22.py
+\end{lstlisting}
+Pour reconstruire les parents de la v19, suivre la filiation de la section 12 et vérifier chaque \code{init_from}. Le script v20 attend aussi le fichier d'annotation configuré pour le PDF. Les nouvelles versions sont sauvegardées séparément.
+
+\partie{Inférence, comparaison et inventaire des artefacts}
+\titre{Extraire et comparer}
+\begin{lstlisting}
+python scripts/extract.py facture.pdf
+python scripts/extract.py facture.pdf --model v19 --out runs/essai_v19
+python scripts/extract.py facture.pdf --ocr --out runs/essai_scan
+python scripts/extract.py facture.xlsx --no-register
+python scripts/extract.py facture.docx --via-pdf
+python scripts/extract.py photo.png --model runs/v22/ocr/best.pt
+\end{lstlisting}
+Un chemin explicite isole les poids principaux du second avis. Les règles d'assemblage et de résolution restent présentes dans la commande de facture. Pour mesurer les prédictions avant résolution, utiliser le script de comparaison sans \code{--resolved}.
+\begin{lstlisting}
+LOT="/chemin/Factures_Veridoc_sources_publiques"
+python scripts/compare_v21.py "$LOT" --versions v20 v21 v21_mix v22 dual \
+  --out runs/comparaison_brute.json
+python scripts/compare_v21.py "$LOT" --versions v20 dual --resolved \
+  --out runs/comparaison_finale.json
+python scripts/eval_facturesocr.py /chemin/facturesocr/test \
+  --model runs/v20/ocr/best.pt
+python scripts/eval_ocr_exam.py /chemin/plusFacteurs.pdf \
+  --model runs/v20/ocr/best.pt
+\end{lstlisting}
+Le comparateur attend les noms de fichiers du lot public et les références JSONL dans \code{data/exam/}. La variante \code{dual} simule l'avis conditionnel. La comparaison des scans est aussi effectuée si \code{runs/v21/ocr_eval.jsonl} existe. Le script d'examen OCR peut évaluer directement le PDF source avec ses dégradations.
+
+\titre{Fichiers à conserver}
+\tableau{P{57mm}Y}{
+\textbf{Chemin ou nom} & \textbf{Contenu}\\\midrule
+\code{runs/tokenizer/tokenizer.json} & Vocabulaire et identifiants utilisés par les poids.\\
+\code{best.pt} et \code{calibration.json} & Poids, architecture et températures associées ; un répertoire par spécialiste.\\
+\code{config.yaml}, \code{log.jsonl} & Paramètres et progression des entraînements supervisés. L'interpolation n'a pas d'époques propres.\\
+\code{final_metrics.json} & Meilleur F1 interne et résultats par catégorie.\\
+\code{runs/v22/active.json} & Vérification du service sur les 22 entrées du lot public.\\
+\code{runs/v22/heldout.json} & Résultats du contrôle synthétique sur 500 documents.\\
+}
+
+\partie{Traçabilité, glossaire et références}
+\titre{Empreintes de référence des anciens modèles}
+Les empreintes suivantes identifient les fichiers sauvegardés localement. Elles permettent de détecter une modification des fichiers contrôlés. Elles ne couvrent ni le tokenizer ni l'ensemble du code.
+\begin{lstlisting}
+runs/extract_v17/best.pt
+74eb5fa5ad9e51632e0480bcefe8eb263315bae88260285d251491df385045d5
+runs/extract_v19/best.pt
+a2429980d2c3a4d565b9b504aa3766476126a5251d7b683c5f0a56d80d97bb0c
+
+sha256sum runs/extract_v{17,19}/best.pt
+\end{lstlisting}
+\titre{Glossaire}
+\tableau{P{28mm}Y}{
+\textbf{Terme} & \textbf{Sens dans le projet}\\\midrule
+OCR / CER & Reconnaissance optique de caractères / proportion d'erreurs de caractères.\\
+BPE / BIO & Segmentation par fusion de paires / début, intérieur et extérieur d'un champ.\\
+MLM / CTC & Modélisation de tokens masqués / apprentissage d'un alignement texte-image sans segmentation manuelle caractère par caractère.\\
+HT / TVA / TTC & Montant hors taxes / taxe sur la valeur ajoutée / montant toutes taxes comprises.\\
+ECE & Écart moyen pondéré entre confiance et exactitude, par intervalles.\\
+Factur-X & Facture hybride comportant une représentation lisible et des données XML associées. Le chemin testé utilise le contenu visible.\\
+}
+\titre{Références techniques et sources des exemples}
+Les mesures de ce rapport proviennent des fichiers et des exécutions du projet. Les références ci-dessous documentent les principes et les exemples externes.
+\begin{enumerate}
+\item A. Vaswani et coll., \href{https://arxiv.org/abs/1706.03762}{\emph{Attention Is All You Need}}, 2017. Architecture Transformer.
+\item Y. Xu et coll., \href{https://arxiv.org/abs/1912.13318}{\emph{LayoutLM}}, 2020. Représentations spatiales des documents. VeriDoc utilise sa propre implémentation et ses poids internes.
+\item C. Guo et coll., \href{https://proceedings.mlr.press/v70/guo17a.html}{\emph{On Calibration of Modern Neural Networks}}, 2017.
+\item Documentation : \href{https://pytorch.org/docs/stable/index.html}{PyTorch}, \href{https://fastapi.tiangolo.com/}{FastAPI}, \href{https://docs.langchain.com/oss/python/langgraph/overview}{LangGraph}, \href{https://github.com/doc-analysis/XFUND}{XFUND}.
+\item Lot public : \href{https://www.facturoute.fr/exemple-factur-x}{Facturoute}, \href{https://lintvoice.com/examples/}{Lintvoice} et \href{https://www.generateinvoice.online/invoice-format}{Generate Invoice}. Les conditions de redistribution sont à vérifier pour chaque source.
+\end{enumerate}
+\end{document}

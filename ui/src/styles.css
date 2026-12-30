@@ -64,6 +64,27 @@ body {
   margin-bottom: 22px;
 }
 
+.model-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 0.92rem;
+}
+
+.model-choice select {
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+.model-choice small { color: var(--muted); }
+
 .dropzone {
   border: 2px dashed #cbd5e1;
   border-radius: 12px;
